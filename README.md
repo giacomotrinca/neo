@@ -24,8 +24,6 @@ The control center has four tabs.
 
 Wi-Fi (including the password prompt), Bluetooth, calendar and power panels open from the bar. Volume, brightness and media respond to the scroll wheel. Each panel sizes itself to its content.
 
-![Top bar](docs/screenshots/bar.png)
-
 ## Panels and menus
 
 <p>

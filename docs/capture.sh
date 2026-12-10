@@ -95,10 +95,6 @@ fi
 
 read -r _ SW SH <<< "$(monitor_geom)"
 
-# barra
-grim_retry -g "0,0 ${SW}x48" "$OUT/bar.png"
-echo "✓ bar.png"
-
 # dashboard: controlli e sistema
 qs ipc call cc tab 0 >/dev/null; shot_panel dashboard-controls
 qs ipc call cc tab 2 >/dev/null; shot_panel dashboard-system
