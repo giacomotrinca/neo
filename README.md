@@ -32,10 +32,10 @@ Wi-Fi (including the password prompt), Bluetooth, calendar and power panels open
 </p>
 <p>
   <img src="docs/screenshots/wifi.png" width="400" alt="Wi-Fi panel">&nbsp;&nbsp;
-  <img src="docs/screenshots/bluetooth.png" width="400" alt="Bluetooth panel">
+  <img src="docs/screenshots/calendar.png" width="400" alt="Calendar panel">
 </p>
 <p>
-  <img src="docs/screenshots/calendar.png" width="400" alt="Calendar panel">&nbsp;&nbsp;
+  <img src="docs/screenshots/bluetooth.png" width="400" alt="Bluetooth panel">&nbsp;&nbsp;
   <img src="docs/screenshots/power.png" width="400" alt="Power menu">
 </p>
 
