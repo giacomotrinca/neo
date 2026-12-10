@@ -1,0 +1,8 @@
+[
+  ["󰊠", "Terminale", "ghostty"],
+  ["󰈹", "Browser", "firefox"],
+  ["󰉋", "File", "GTK_THEME=Adwaita:dark nemo"],
+  ["󰨞", "Editor", "code"],
+  ["󰗁", "Telegram", "Telegram"],
+  ["󰊔", "Launcher", "hyprlauncher --toggle"]
+]

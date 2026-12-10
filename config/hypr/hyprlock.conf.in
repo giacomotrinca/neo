@@ -1,0 +1,66 @@
+# NEO — hyprlock "rosso · cyano · magenta"
+# Lock screen coerente con il tema: Ising sfocato + orologio neon.
+
+background {
+    monitor =
+    path = @HOME@/Immagini/wallpaper/ising-live.png
+    blur_passes = 3
+    blur_size = 8
+    contrast = 0.9
+    brightness = 0.7
+}
+
+# Orologio (grande)
+label {
+    monitor =
+    text = cmd[update:1000] date '+%H:%M'
+    color = rgba(237, 237, 245, 1.0)
+    font_size = 88
+    font_family = JetBrainsMono Nerd Font
+    position = 0, 160
+    halign = center
+    valign = center
+}
+
+# Data (rosso)
+label {
+    monitor =
+    text = cmd[update:60000] date '+%A, %d %B'
+    color = rgba(255, 59, 92, 1.0)
+    font_size = 18
+    font_family = JetBrainsMono Nerd Font
+    position = 0, 100
+    halign = center
+    valign = center
+}
+
+# Campo password
+input-field {
+    monitor =
+    size = 280, 50
+    outline_thickness = 2
+    dots_size = 0.25
+    dots_spacing = 0.25
+    dots_center = true
+    outer_color = rgba(255, 59, 92, 1.0)
+    inner_color = rgba(11, 11, 16, 0.9)
+    font_color = rgba(237, 237, 245, 1.0)
+    fade_on_empty = false
+    placeholder_text = <i>Password…</i>
+    rounding = 10
+    position = 0, -40
+    halign = center
+    valign = center
+}
+
+# Firma
+label {
+    monitor =
+    text = NEO — rosso · cyano · magenta
+    color = rgba(155, 155, 173, 1.0)
+    font_size = 12
+    font_family = JetBrainsMono Nerd Font
+    position = 0, -200
+    halign = center
+    valign = center
+}

@@ -1,0 +1,36 @@
+# ============================================================
+#  NEO — palette "rosso · cyano · magenta"
+#  Fonte unica di verità per TUTTI i colori del desktop.
+#
+#  Linguaggio: synth / neon su base quasi-nera fredda.
+#  Rosso primario, cyano secondario, magenta ai picchi.
+#
+#  Per rigenerare tutti i file derivati:
+#      python3 ~/.config/theme/generate.py
+# ============================================================
+
+[base]
+# superfici / sfondi (grafite neutro, "sala macchine")
+background        = "#0C0C0D"   # sfondo globale / wallpaper base
+surface           = "#141416"   # pannelli
+surface_dim       = "#080809"   # superfici ritirate
+surface_container = "#1B1B1E"   # pannelli rialzati
+surface_bright    = "#29292D"   # hover / evidenziazioni
+
+[text]
+on_surface         = "#ECECEE"  # testo principale
+on_surface_variant = "#9A9AA2"  # testo smorzato / secondary
+on_accent          = "#0A0A0B"  # testo sopra l'accent
+
+[accent]
+accent     = "#FF3B5C"  # ROSSO — voce cromatica dominante
+accent_dim = "#B81E3E"  # rosso attenuato (riempimenti)
+accent_hi  = "#FF2E97"  # MAGENTA — punti caldi / picchi
+cyan       = "#3FC9DE"  # CYANO — voce secondaria (grafici, terminale)
+
+[semantic]
+outline  = "#2F2F35"  # bordi 1px "incisi"
+danger   = "#FF3B5C"  # errori / allarmi (rosso)
+warning  = "#FFB45C"  # avvisi (ambra)
+success  = "#45C98B"  # conferme (verde)
+nvidia   = "#76B900"  # colore semantico NVIDIA (brand)

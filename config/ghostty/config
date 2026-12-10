@@ -1,0 +1,5 @@
+config-file = conf.d/10-font.conf
+config-file = conf.d/20-colors.conf
+config-file = conf.d/30-keybinds.conf
+config-file = conf.d/40-window.conf
+config-file = conf.d/50-behavior.conf

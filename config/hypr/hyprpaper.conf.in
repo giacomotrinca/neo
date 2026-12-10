@@ -1,0 +1,9 @@
+# BRACIA — wallpaper Ising a punto critico (procedurale, riproducibile)
+# File "live" rigenerato dal keybind Super+Ctrl+W (scripts/ising-wallpaper.py).
+# Il seed dell'ultima generazione è in ising-live.seed (storico in ising-history.log).
+preload = @HOME@/Immagini/wallpaper/ising-live.png
+
+wallpaper {
+    monitor =
+    path = @HOME@/Immagini/wallpaper/ising-live.png
+}
