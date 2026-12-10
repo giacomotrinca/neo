@@ -1,10 +1,17 @@
-# NEO
+<p align="center">
+  <img src="./assets/readme/hero.svg" width="100%" alt="NEO, a status bar and control center for Hyprland">
+</p>
 
-A status bar and control center for Hyprland, built with Quickshell.
+<p align="center">
+  <img src="https://img.shields.io/badge/stack-Quickshell%20%C2%B7%20Hyprland-1B1B1E?style=flat-square&amp;labelColor=0C0C0D" alt="Quickshell and Hyprland">
+  <img src="https://img.shields.io/badge/language-QML-1B1B1E?style=flat-square&amp;labelColor=0C0C0D" alt="Written in QML">
+  <img src="https://img.shields.io/badge/locale-English%20%7C%20Italiano-1B1B1E?style=flat-square&amp;labelColor=0C0C0D" alt="English and Italian">
+  <img src="https://img.shields.io/badge/license-MIT-1B1B1E?style=flat-square&amp;labelColor=0C0C0D" alt="MIT license">
+</p>
+
+NEO is a Hyprland status bar and control center written in QML with Quickshell. It is the shell I run on my MSI laptop: workspaces, clock, tray, media and system status in the bar; quick apps, switches, battery health, sliders and performance meters in the control center; separate panels for Wi-Fi, Bluetooth, calendar and power. Colors come from one TOML file that also themes the rest of the desktop.
 
 ![NEO running on an empty Hyprland workspace](docs/screenshots/preview.webp)
-
-NEO is the shell I run on my MSI laptop: a top bar with workspaces, clock, tray, media and system status, plus a control center, Wi-Fi and Bluetooth panels, a calendar and a power menu. It is written in QML and reads its colors from one TOML file that also feeds Hyprland, Ghostty, fish and KDE.
 
 ## What it does
 
@@ -40,7 +47,9 @@ Wi-Fi (including the password prompt), Bluetooth, calendar and power panels open
 
 `config/theme/palette.toml` is the only place where colors are defined. `generate.py` writes `Theme.qml` for Quickshell, `colors.lua` for Hyprland, the Ghostty palette, the fish theme and a KDE color scheme. Change the palette, run the generator, reload Hyprland.
 
-The shell keeps the chrome quiet: a graphite ramp, a single red accent for active states and alerts, Inter for text, JetBrains Mono for figures. The generated files are not tracked.
+![How palette.toml reaches each surface](assets/readme/theme-pipeline.svg)
+
+The bar is three flat pills instead of one strip. Chrome stays graphite, and the red accent only marks the active workspace, a selected tab or an alert. Figures use a monospaced face so they stay still when the value changes. The generated files are not tracked.
 
 ```bash
 python3 ~/.config/theme/generate.py
