@@ -27,15 +27,15 @@ Wi-Fi (including the password prompt), Bluetooth, calendar and power panels open
 ## Panels and menus
 
 <p>
-  <img src="docs/screenshots/dashboard-controls.png" width="400" alt="Controls tab">
+  <img src="docs/screenshots/dashboard-controls.png" width="400" alt="Controls tab">&nbsp;&nbsp;
   <img src="docs/screenshots/dashboard-system.png" width="400" alt="System tab">
 </p>
 <p>
-  <img src="docs/screenshots/wifi.png" width="400" alt="Wi-Fi panel">
+  <img src="docs/screenshots/wifi.png" width="400" alt="Wi-Fi panel">&nbsp;&nbsp;
   <img src="docs/screenshots/bluetooth.png" width="400" alt="Bluetooth panel">
 </p>
 <p>
-  <img src="docs/screenshots/calendar.png" width="400" alt="Calendar panel">
+  <img src="docs/screenshots/calendar.png" width="400" alt="Calendar panel">&nbsp;&nbsp;
   <img src="docs/screenshots/power.png" width="400" alt="Power menu">
 </p>
 
