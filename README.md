@@ -31,16 +31,16 @@ Wi-Fi (including the password prompt), Bluetooth, calendar and power panels open
 ![Top bar](docs/screenshots/bar.png)
 
 <p>
-  <img src="docs/screenshots/dashboard-controls.png" width="330" alt="Controls tab">
-  <img src="docs/screenshots/dashboard-system.png" width="330" alt="System tab">
+  <img src="docs/screenshots/dashboard-controls.png" width="400" alt="Controls tab">
+  <img src="docs/screenshots/dashboard-system.png" width="400" alt="System tab">
 </p>
 <p>
-  <img src="docs/screenshots/wifi.png" width="330" alt="Wi-Fi panel">
-  <img src="docs/screenshots/bluetooth.png" width="330" alt="Bluetooth panel">
+  <img src="docs/screenshots/wifi.png" width="400" alt="Wi-Fi panel">
+  <img src="docs/screenshots/bluetooth.png" width="400" alt="Bluetooth panel">
 </p>
 <p>
-  <img src="docs/screenshots/calendar.png" width="330" alt="Calendar panel">
-  <img src="docs/screenshots/power.png" width="330" alt="Power menu">
+  <img src="docs/screenshots/calendar.png" width="400" alt="Calendar panel">
+  <img src="docs/screenshots/power.png" width="400" alt="Power menu">
 </p>
 
 ## Theme
