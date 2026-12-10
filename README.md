@@ -11,8 +11,6 @@
 
 NEO is a Hyprland status bar and control center written in QML with Quickshell. It is the shell I run on my MSI laptop: workspaces, clock, tray, media and system status in the bar; quick apps, switches, battery health, sliders and performance meters in the control center; separate panels for Wi-Fi, Bluetooth, calendar and power. Colors come from one TOML file that also themes the rest of the desktop.
 
-![NEO running on an empty Hyprland workspace](docs/screenshots/preview.webp)
-
 ## What it does
 
 The bar is three flat pills: workspaces on the left, the clock in the middle, status on the right. Media controls answer to click and scroll, the Wi-Fi icon shows the current SSID, and the battery turns red below 20%.
@@ -26,9 +24,9 @@ The control center has four tabs.
 
 Wi-Fi (including the password prompt), Bluetooth, calendar and power panels open from the bar. Volume, brightness and media respond to the scroll wheel. Each panel sizes itself to its content.
 
-## Screenshots
-
 ![Top bar](docs/screenshots/bar.png)
+
+## Panels and menus
 
 <p>
   <img src="docs/screenshots/dashboard-controls.png" width="400" alt="Controls tab">
@@ -104,7 +102,7 @@ The hardware row calls the MSI EC scripts in `config/quickshell/scripts/`. On ot
 
 Some keybinds in `config/hypr/binds.lua` point to tools that are not in this repo: `wlogout` and `ising-wallpaper.py`. Remove the binds or install the tools.
 
-The screenshots come from `docs/capture.sh`. It switches to an empty workspace, starts the shell with `NEO_LANG=en NEO_PREVIEW=1`, opens each panel through IPC and crops the result. `NEO_PREVIEW` swaps the hostname and Wi-Fi names for neutral values, and the script restores the workspace and the shell when it exits.
+The screenshots come from `docs/capture.sh`. It starts the shell with `NEO_LANG=en NEO_PREVIEW=1`, opens each panel through IPC and crops the result. `NEO_PREVIEW` swaps the hostname and Wi-Fi names for neutral values, and the script restores the workspace and the shell when it exits.
 
 ## License
 

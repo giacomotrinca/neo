@@ -114,24 +114,9 @@ qs ipc call cc toggleCal >/dev/null; sleep 0.2
 qs ipc call cc togglePower >/dev/null; shot_panel power
 qs ipc call cc togglePower >/dev/null; sleep 0.2
 
-# hero full desktop, senza cursore e senza la scritta in fondo al wallpaper
-move_cursor 10 $((SH - 10))
-qs ipc call cc tab 0 >/dev/null
-sleep 1
-grim_retry "$OUT/.preview-full.png"
-if command -v magick >/dev/null; then
-    magick "$OUT/.preview-full.png" -crop "${SW}x$((SH - 180))+0+0" +repage \
-        -resize 1600x -quality 92 -strip "$OUT/preview.webp"
-    rm -f "$OUT/.preview-full.png"
-else
-    mv "$OUT/.preview-full.png" "$OUT/preview.png"
-fi
-echo "✓ preview"
-
-# compressione lossless del resto
+# compressione lossless
 if command -v magick >/dev/null; then
     for f in "$OUT"/*.png; do
-        [[ "$f" == "$OUT/preview.png" || "$f" == "$OUT/preview.webp" ]] && continue
         magick "$f" -strip "$f"
     done
 fi
