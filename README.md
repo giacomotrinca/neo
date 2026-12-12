@@ -9,35 +9,55 @@
   <img src="https://img.shields.io/badge/license-MIT-1B1B1E?style=flat-square&amp;labelColor=0C0C0D" alt="MIT license">
 </p>
 
-NEO is a Hyprland status bar and control center written in QML with Quickshell. It is the shell I run on my MSI laptop: workspaces, clock, tray, media and system status in the bar; quick apps, switches, battery health, sliders and performance meters in the control center; separate panels for Wi-Fi, Bluetooth, calendar and power. Colors come from one TOML file that also themes the rest of the desktop.
+NEO is a Hyprland status bar and control center written in QML with Quickshell. It is the shell I run on my MSI laptop: a slim bar, a tabbed control center, and separate panels for Wi-Fi, Bluetooth, calendar and power. Colors come from one TOML file that also themes the rest of the desktop.
 
 ## What it does
 
-The bar is three flat pills: workspaces on the left, the clock in the middle, status on the right. Media controls answer to click and scroll, the Wi-Fi icon shows the current SSID, and the battery turns red below 20%.
+The bar is three capsules: workspaces on the left, the clock in the middle, status on the right. The active workspace stretches into a red capsule and the ones holding windows are lit. Media controls answer to click and scroll, the Wi-Fi icon shows the current SSID, and the battery turns red below 20%.
 
 The control center has four tabs.
 
-- Controls: quick apps from `quickapps.json`, switches for Wi-Fi, Bluetooth, DND and Caffeine, battery health, keyboard layout, brightness and volume sliders, power actions.
-- Media: track info, seek bar, playback buttons and a cava visualizer that stays hidden while the system is silent.
-- System: kernel, CPU, RAM and network, live CPU, iGPU and NVIDIA meters, MSI performance and fan modes.
+- Controls: tiles for Wi-Fi, Bluetooth, do not disturb and Caffeine, volume and brightness sliders, quick apps from `quickapps.json`, battery charge, power draw and health.
+- Media: cover art, track info, seek bar, playback buttons and a cava visualizer that stays hidden while the system is silent.
+- System: live CPU, RAM, iGPU and NVIDIA meters, CPU, fan, turbo and keyboard modes, kernel and network details.
 - Notifications: dunst history with a clear action.
 
-Wi-Fi (including the password prompt), Bluetooth, calendar and power panels open from the bar. Volume, brightness and media respond to the scroll wheel. Each panel sizes itself to its content.
+Wi-Fi (including the password prompt), Bluetooth, calendar with the current weather, and power panels open from the bar. Volume, brightness and media respond to the scroll wheel. Each panel sizes itself to its content and closes with Esc or a click outside.
 
 ## Panels and menus
 
-<p>
-  <img src="docs/screenshots/dashboard-controls.png" width="400" alt="Controls tab">&nbsp;&nbsp;
-  <img src="docs/screenshots/dashboard-system.png" width="400" alt="System tab">
+<p align="center">
+  <img src="docs/screenshots/dashboard-controls.png" width="392" alt="Controls tab: switches, sliders, quick apps and battery">&nbsp;&nbsp;
+  <img src="docs/screenshots/dashboard-system.png" width="392" alt="System tab: load meters, hardware modes and machine details">
 </p>
-<p>
-  <img src="docs/screenshots/wifi.png" width="400" alt="Wi-Fi panel">&nbsp;&nbsp;
-  <img src="docs/screenshots/calendar.png" width="400" alt="Calendar panel">
+<p align="center">
+  <img src="docs/screenshots/wifi.png" width="360" alt="Wi-Fi panel">&nbsp;&nbsp;
+  <img src="docs/screenshots/calendar.png" width="336" alt="Calendar panel with the current weather">
 </p>
-<p>
-  <img src="docs/screenshots/bluetooth.png" width="400" alt="Bluetooth panel">&nbsp;&nbsp;
-  <img src="docs/screenshots/power.png" width="400" alt="Power menu">
+<p align="center">
+  <img src="docs/screenshots/bluetooth.png" width="360" alt="Bluetooth panel">&nbsp;&nbsp;
+  <img src="docs/screenshots/power.png" width="248" alt="Power menu">
 </p>
+
+## Shortcuts
+
+| Input | Action |
+| --- | --- |
+| `Super` + `N` | Control center |
+| `Super` + `Shift` + `N` | Bluetooth panel |
+| `Super` + `K` | Viewer for all the keybinds |
+| Right click on the bell | Do not disturb |
+| Right click on the volume | `pavucontrol` |
+| Right click on the track | Media tab |
+| Right click on a Bluetooth device | Forget it |
+
+Every panel is also reachable over IPC, which is how you would bind your own keys:
+
+```bash
+quickshell ipc call cc toggle        # also toggleWifi, toggleBluetooth, toggleCal, togglePower
+quickshell ipc call cc tab 2         # 0 controls, 1 media, 2 system, 3 notifications
+quickshell ipc call cc close
+```
 
 ## Theme
 
@@ -45,7 +65,7 @@ Wi-Fi (including the password prompt), Bluetooth, calendar and power panels open
 
 ![How palette.toml reaches each surface](assets/readme/theme-pipeline.svg)
 
-The bar is three flat pills instead of one strip. Chrome stays graphite, and the red accent only marks the active workspace, a selected tab or an alert. Figures use a monospaced face so they stay still when the value changes. The generated files are not tracked.
+Chrome stays graphite, layered in tones instead of outlines, and the red accent only marks what is active or needs attention. Figures use tabular digits so they stay still when the value changes. The generated files are not tracked.
 
 ```bash
 python3 ~/.config/theme/generate.py
@@ -66,7 +86,7 @@ Strings live in `config/quickshell/i18n/En.js` and `It.js`. `scripts/check-i18n.
 
 ## Install
 
-You need Hyprland and these tools on `PATH`: `quickshell`, `jq`, `brightnessctl`, `wpctl` (WirePlumber), `cava`, `dunst`, UPower, NetworkManager and BlueZ. The fonts are Inter and JetBrainsMono Nerd Font. Optional parts: OpenRGB for the RGB profiles, hyprpaper for the wallpaper, hypridle, hyprlauncher and wlogout.
+You need Hyprland and these tools on `PATH`: `quickshell`, `jq`, `brightnessctl`, `wpctl` (WirePlumber), `cava`, `dunst`, UPower, NetworkManager and BlueZ. The fonts are Inter and JetBrainsMono Nerd Font. Optional parts: OpenRGB for the RGB profiles, hyprpaper for the wallpaper, hypridle, hyprlock, hyprlauncher, `playerctl` for the media keys, `grim`, `slurp` and `wl-copy` for screenshots, `wf-recorder` for screen recording, and `pavucontrol`.
 
 ```bash
 git clone https://github.com/giacomotrinca/neo.git
@@ -85,20 +105,23 @@ The Hyprland modules use the 0.5x Lua configuration API.
 
 ## Configuration
 
-Most things live in two files:
+Most things live in three files:
 
 - `config/theme/palette.toml` for the palette.
-- `config/quickshell/quickapps.json` for the six launcher tiles, as `[icon, label, command]`.
+- `config/quickshell/quickapps.json` for the quick apps, as `[icon, label, command]`. Six fit in one row.
+- `config/quickshell/Ui.qml` for the fonts, radii, spacing and animation timing shared by every panel.
 
-The weather card needs an OpenWeather key in `~/.config/quickshell/scripts/.owm_key` and a city in `.owm_city`. Both files are ignored by git. Without them the card shows a placeholder.
+The weather in the calendar panel needs an OpenWeather key in `~/.config/quickshell/scripts/.owm_key` and a city in `.owm_city`. Both files are ignored by git. Without them the weather stays hidden.
 
 `hyprpaper.conf.in` and `hyprlock.conf.in` use `@HOME@` for the wallpaper path; `install.sh` fills in your home directory when it writes them.
 
-The hardware row calls the MSI EC scripts in `config/quickshell/scripts/`. On other laptops those values show as `unknown`, `off` or `0`, and the layout still works.
+The mode list in the System tab calls the scripts in `config/quickshell/scripts/`. The MSI mode and fan rows only appear when the `msi-ec` driver is loaded; on other laptops the remaining values may read `unknown` or `n/a`.
 
 ## Notes
 
-Some keybinds in `config/hypr/binds.lua` point to tools that are not in this repo: `wlogout` and `ising-wallpaper.py`. Remove the binds or install the tools.
+Some keybinds in `config/hypr/binds.lua` point to tools that are not in this repo: `wlogout`, `ising-wallpaper.py` and the Omarchy screensaver, which `hypridle.conf` also uses. Remove those lines or install the tools.
+
+Quickshell is tied to the Qt version it was built against. If its log warns about a mismatch after a system update, rebuild the package.
 
 The screenshots come from `docs/capture.sh`. It starts the shell with `NEO_LANG=en NEO_PREVIEW=1`, opens each panel through IPC and crops the result. `NEO_PREVIEW` swaps the hostname and Wi-Fi names for neutral values, and the script restores the workspace and the shell when it exits.
 
