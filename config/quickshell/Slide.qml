@@ -37,7 +37,7 @@ Item {
         width: parent.width
         height: root.trackHeight
         radius: root.trackHeight / 2
-        color: Theme.surface_bright
+        color: Ui.glass(Theme.on_surface, 0.14)
 
         Rectangle {
             width: root._eff * parent.width
@@ -55,6 +55,9 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         x: root._eff * (track.width - handle.width)
         color: Theme.on_surface
+        // la maniglia compare solo quando serve
+        scale: mouse.containsMouse || mouse.pressed ? 1 : 0
+        Behavior on scale { NumberAnimation { duration: Ui.durFast; easing.type: Easing.OutCubic } }
     }
 
     MouseArea {

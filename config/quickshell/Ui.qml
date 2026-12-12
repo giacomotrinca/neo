@@ -12,24 +12,29 @@ Singleton {
     id: root
 
     // ---- tipografia ----
-    // Inter per testo e etichette, JetBrains Mono per cifre e meta,
-    // Nerd Font solo per i glifi icona.
+    // Inter per tutto il testo (cifre tabellari dove il valore cambia),
+    // Nerd Font per i glifi icona e i dati tecnici.
     readonly property string sans: "Inter"
     readonly property string mono: "JetBrainsMono Nerd Font"
+    readonly property var tabular: ({ "tnum": 1 })
 
     // ---- raggi ----
-    readonly property int rControl: 8
-    readonly property int rCard: 12
-    readonly property int rPanel: 16
+    readonly property int rControl: 12
+    readonly property int rCard: 18
+    readonly property int rPanel: 26
 
     // ---- spazi ----
     readonly property int padPanel: 16
     readonly property int gap: 8
-    readonly property int rowHeight: 32
 
-    // ---- motion: una sola curva, due durate ----
+    // ---- motion ----
     readonly property int durFast: 140
-    readonly property int durPanel: 180
+    readonly property int durMove: 260
+
+    // ---- superfici: toni sovrapposti al posto dei bordi ----
+    readonly property color fill: glass(Theme.on_surface, 0.06)
+    readonly property color fillHover: glass(Theme.on_surface, 0.11)
+    readonly property color hairline: glass(Theme.on_surface, 0.09)
 
     // ---- modalità vetrina: dati neutri per screenshot pubblici ----
     readonly property bool preview: {
@@ -37,21 +42,33 @@ Singleton {
         return p !== null && p !== undefined && String(p) === "1";
     }
 
-    // ---- visibilità dei pannelli flottanti ----
-    property bool dashOpen: false
-    property bool wifiOpen: false
-    property bool btOpen: false
-    property bool powerOpen: false
+    // ---- pannelli: uno solo aperto alla volta ("" = nessuno) ----
+    property string openPanel: ""
     property int dashTab: 0
-    property bool calOpen: false
+    readonly property bool dashOpen: openPanel === "dash"
+    readonly property bool wifiOpen: openPanel === "wifi"
+    readonly property bool btOpen: openPanel === "bt"
+    readonly property bool powerOpen: openPanel === "power"
+    readonly property bool calOpen: openPanel === "cal"
 
-    // ---- tooltip hover ----
+    // finestre della barra: restano cliccabili mentre un pannello ha il grab
+    property var barWindows: []
+
+    // ---- tooltip hover, ancorato all'elemento ----
     property string tip: ""
     property bool tipVisible: false
+    property real tipX: 0
+    property var tipScreen: null
 
-    // ---- ancoraggio popup alla barra ----
-    property var barWindow: null
-    property int popupAnchorX: 0
+    function showTip(item, text) {
+        if (text === "") return;
+        var w = item.QsWindow.window;
+        root.tipScreen = w ? w.screen : null;
+        root.tipX = item.mapToItem(null, item.width / 2, 0).x;
+        root.tip = text;
+        root.tipVisible = true;
+    }
+    function hideTip() { root.tipVisible = false; }
 
     // ---- helper: colore semitrasparente ----
     function glass(c, a) {
@@ -64,44 +81,22 @@ Singleton {
         Hyprland.dispatch('hl.dsp.exec_cmd("' + String(cmd).replace(/"/g, '\\"') + '")');
     }
 
-    function toggleDash() {
-        root.dashOpen = !root.dashOpen;
-        if (root.dashOpen) { root.wifiOpen = false; root.btOpen = false; root.powerOpen = false; root.calOpen = false; }
+    function togglePanel(name) {
+        root.hideTip();
+        root.openPanel = root.openPanel === name ? "" : name;
     }
-    function toggleWifi() {
-        root.wifiOpen = !root.wifiOpen;
-        if (root.wifiOpen) { root.dashOpen = false; root.btOpen = false; root.powerOpen = false; root.calOpen = false; }
-    }
-    function toggleBt() {
-        root.btOpen = !root.btOpen;
-        if (root.btOpen) { root.dashOpen = false; root.wifiOpen = false; root.powerOpen = false; root.calOpen = false; }
-    }
-    function togglePower() {
-        root.powerOpen = !root.powerOpen;
-        if (root.powerOpen) { root.dashOpen = false; root.wifiOpen = false; root.btOpen = false; root.calOpen = false; }
-    }
-    function toggleCal() {
-        root.calOpen = !root.calOpen;
-        if (root.calOpen) { root.dashOpen = false; root.wifiOpen = false; root.btOpen = false; root.powerOpen = false; }
-    }
-    function logout() {
-        Hyprland.dispatch("hl.dsp.exit()");
-    }
+    function toggleDash() { root.togglePanel("dash"); }
+    function toggleWifi() { root.togglePanel("wifi"); }
+    function toggleBt() { root.togglePanel("bt"); }
+    function togglePower() { root.togglePanel("power"); }
+    function toggleCal() { root.togglePanel("cal"); }
     function openDashTab(t) {
+        root.hideTip();
         root.dashTab = t;
-        root.dashOpen = true;
-        root.wifiOpen = false;
-        root.btOpen = false;
-        root.powerOpen = false;
-        root.calOpen = false;
+        root.openPanel = "dash";
     }
-    function closeAll() {
-        root.dashOpen = false;
-        root.wifiOpen = false;
-        root.btOpen = false;
-        root.powerOpen = false;
-        root.calOpen = false;
-    }
+    function closeAll() { root.openPanel = ""; }
+    function logout() { Hyprland.dispatch("hl.dsp.exit()"); }
 
     // ---- IPC: richiamabile con `quickshell ipc call cc <funzione>` ----
     IpcHandler {
@@ -113,6 +108,6 @@ Singleton {
         function toggleCal(): void { root.toggleCal(); }
         function tab(t: int): void { root.openDashTab(t); }
         function close(): void { root.closeAll(); }
-        function tip(t: string): void { root.tip = t; root.tipVisible = t !== ""; }
+        function tip(t: string): void { root.tip = t; root.tipX = 960; root.tipVisible = t !== ""; }
     }
 }

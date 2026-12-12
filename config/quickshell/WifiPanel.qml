@@ -2,25 +2,11 @@
 //  NEO — WifiPanel.qml · pannello Wi-Fi.
 // ============================================================
 import QtQuick
-import Quickshell
 import Quickshell.Networking
 
-PanelWindow {
+Panel {
     id: win
-    visible: Ui.wifiOpen
-    color: "transparent"
-    exclusionMode: ExclusionMode.Ignore
-    anchors.top: true
-    anchors.right: true
-    margins.top: 52
-    margins.right: 12
-
-    implicitWidth: 344
-    implicitHeight: surface.implicitHeight
-
-    // Serve per poter scrivere la password: keyboardFocus "OnDemand"
-    // (il focus arriva solo quando si clicca il pannello, mai da solo).
-    focusable: true
+    name: "wifi"
 
     property var wifiDev: null
     property var trackedNet: null   // rete di cui seguiamo esito/errori
@@ -81,8 +67,8 @@ PanelWindow {
     function ssidFor(index, name) {
         if (!Ui.preview) return name;
         var demo = I18n.lang === "it"
-                 ? ["Home", "Home 5G", "Studio", "Casa al mare"]
-                 : ["Home", "Home 5G", "Studio", "Beach house"];
+                 ? ["Home", "Home 5G", "Studio", "Casa al mare", "Ospiti"]
+                 : ["Home", "Home 5G", "Studio", "Beach house", "Guest"];
         return demo[index % demo.length];
     }
     function failText(reason) {
@@ -158,7 +144,7 @@ PanelWindow {
         if (win.isPsk(net.security)) {
             win.targetNet = net;
             win.promptSsid = net.name;
-            win.promptPass = "";
+            passInput.text = "";
             win.promptVisible = true;
             win.requestPromptFocus();
             return;
@@ -175,11 +161,12 @@ PanelWindow {
         win.targetNet = null;
         win.errorMsg = "";
         net.connectWithPsk(win.promptPass);
+        passInput.text = "";
     }
     function cancelPrompt() {
         win.promptVisible = false;
         win.targetNet = null;
-        win.promptPass = "";
+        passInput.text = "";
     }
     function requestPromptFocus() {
         win.focusTries = 0;
@@ -229,7 +216,7 @@ PanelWindow {
                     && win.isPsk(net.security) && !win.promptVisible) {
                 win.targetNet = net;
                 win.promptSsid = net.name;
-                win.promptPass = "";
+                passInput.text = "";
                 win.promptVisible = true;
                 win.requestPromptFocus();
             }
@@ -254,277 +241,117 @@ PanelWindow {
         }
     }
 
-    Surface {
-        id: surface
-        width: win.implicitWidth
-        height: win.implicitHeight
-        y: win.visible ? 0 : -6
-        opacity: win.visible ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Ui.durPanel; easing.type: Easing.OutCubic } }
-        Behavior on y { NumberAnimation { duration: Ui.durPanel; easing.type: Easing.OutCubic } }
+    readonly property string statusText: {
+        if (!Networking.wifiEnabled) return I18n.t("wifi.off");
+        if (!Networking.wifiHardwareEnabled) return I18n.t("wifi.rfkill");
+        if (connectingSsid() !== "") return I18n.t("wifi.connecting", Ui.preview ? "Home" : connectingSsid());
+        if (currentSsid() !== "") return I18n.t("wifi.connected", Ui.preview ? "Home" : currentSsid());
+        return netList.length === 0 ? I18n.t("wifi.none") : "";
+    }
 
-        PanelHeader {
-            title: I18n.t("wifi.title")
-            action: I18n.t("common.search")
-            switchVisible: true
-            switchChecked: Networking.wifiEnabled
-            onActionClicked: win.refreshScan()
-            onSwitched: (next) => Networking.wifiEnabled = next
-        }
+    PanelHeader {
+        title: I18n.t("wifi.title")
+        subtitle: win.statusText
+        subtitleColor: Networking.wifiEnabled && !Networking.wifiHardwareEnabled
+                       ? Theme.warning : Theme.on_surface_variant
+        switchChecked: Networking.wifiEnabled
+        onSearchClicked: win.refreshScan()
+        onSwitched: (next) => Networking.wifiEnabled = next
+    }
 
-        Text {
+    // ---- prompt password: sopra la lista, vicino al titolo ----
+    Card {
+        visible: win.promptVisible
+        spacing: 10
+
+        Label {
             width: parent.width
-            visible: !Networking.wifiEnabled
-            text: I18n.t("wifi.off")
-            font.family: Ui.sans
-            font.pixelSize: 12
-            color: Theme.on_surface_variant
+            text: I18n.t("wifi.passwordFor", Ui.preview ? "Home" : win.promptSsid)
+            font.weight: 500
         }
-        Text {
+        Row {
             width: parent.width
-            visible: Networking.wifiEnabled && !Networking.wifiHardwareEnabled
-            text: I18n.t("wifi.rfkill")
-            font.family: Ui.sans
-            font.pixelSize: 12
-            color: Theme.warning
-            wrapMode: Text.WordWrap
-        }
-        Text {
-            width: parent.width
-            visible: Networking.wifiEnabled && win.connectingSsid() !== ""
-            text: I18n.t("wifi.connecting", Ui.preview ? "Home" : win.connectingSsid())
-            font.family: Ui.sans
-            font.pixelSize: 12
-            color: Theme.on_surface_variant
-            elide: Text.ElideRight
-        }
-        Text {
-            width: parent.width
-            visible: Networking.wifiEnabled && win.connectingSsid() === "" && win.currentSsid() !== ""
-            text: I18n.t("wifi.connected", Ui.preview ? "Home" : win.currentSsid())
-            font.family: Ui.sans
-            font.pixelSize: 12
-            color: Theme.on_surface_variant
-            elide: Text.ElideRight
-        }
+            spacing: 8
+            Rectangle {
+                width: parent.width - 48
+                height: 40
+                radius: 20
+                color: Theme.background
+                border.color: passInput.activeFocus ? Theme.accent : Ui.hairline
+                border.width: 1
 
-        Flickable {
-            width: parent.width
-            height: Math.min(netCol.implicitHeight, 356)
-            visible: Networking.wifiEnabled && win.netList.length > 0
-            contentWidth: width
-            contentHeight: netCol.implicitHeight
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-
-            Column {
-                id: netCol
-                width: parent.width
-                spacing: 2
-
-                Repeater {
-                    model: win.netList
-                    delegate: Rectangle {
-                        id: row
-                        required property var modelData
-                        required property int index
-                        property var net: modelData
-
-                        width: netCol.width
-                        height: 40
-                        radius: 8
-                        color: net.connected
-                               ? Ui.glass(Theme.surface_bright, 0.75)
-                               : (hover.containsMouse ? Ui.glass(Theme.on_surface, 0.05) : "transparent")
-                        Behavior on color { ColorAnimation { duration: Ui.durFast } }
-                        opacity: (net.state === ConnectionState.Connecting
-                                  || net.state === ConnectionState.Disconnecting) ? 0.6 : 1
-
-                        Tick {
-                            visible: net.connected
-                            vertical: true
-                            anchors.left: parent.left
-                            anchors.leftMargin: 2
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-
-                        MouseArea {
-                            id: hover
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: win.clickNetwork(row.net)
-                        }
-
-                        Row {
-                            anchors.fill: parent
-                            anchors.leftMargin: 16
-                            anchors.rightMargin: 8
-                            spacing: 10
-
-                            Text {
-                                width: 16
-                                text: win.sigIcon(net.signalStrength * 100)
-                                font.family: Ui.mono
-                                font.pixelSize: 16
-                                color: net.connected ? Theme.on_surface : Theme.on_surface_variant
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
-                            Text {
-                                width: parent.width - 114
-                                text: win.ssidFor(index, net.name)
-                                font.family: Ui.sans
-                                font.pixelSize: 13
-                                elide: Text.ElideRight
-                                color: Theme.on_surface
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
-                            Text {
-                                width: 12
-                                text: win.isOpen(net.security) ? "" : "󰌾"
-                                font.family: Ui.mono
-                                font.pixelSize: 12
-                                color: Theme.on_surface_variant
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
-                            Text {
-                                width: 34
-                                text: Math.round(net.signalStrength * 100) + "%"
-                                font.family: Ui.mono
-                                font.pixelSize: 11
-                                color: Theme.on_surface_variant
-                                horizontalAlignment: Text.AlignRight
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
-                            Rectangle {
-                                width: 6
-                                height: 6
-                                radius: 3
-                                anchors.verticalCenter: parent.verticalCenter
-                                color: net.connected ? Theme.success
-                                     : (net.state === ConnectionState.Connecting ? Theme.warning : "transparent")
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        Text {
-            width: parent.width
-            visible: Networking.wifiEnabled && win.wifiDev !== null && win.netList.length === 0
-            text: I18n.t("wifi.none")
-            font.family: Ui.sans
-            font.pixelSize: 12
-            color: Theme.on_surface_variant
-        }
-
-        Text {
-            width: parent.width
-            visible: win.errorMsg !== ""
-            text: win.errorMsg
-            font.family: Ui.sans
-            font.pixelSize: 12
-            color: Theme.accent
-            wrapMode: Text.WordWrap
-        }
-
-        // ---- prompt password ----
-        Rectangle {
-            width: parent.width
-            height: promptCol.implicitHeight + 32
-            radius: Ui.rCard
-            color: Theme.surface
-            border.color: Ui.glass(Theme.on_surface, 0.08)
-            border.width: 1
-            visible: win.promptVisible
-
-            Column {
-                id: promptCol
-                anchors.fill: parent
-                anchors.margins: 16
-                spacing: 12
-
-                Text {
-                    width: parent.width
-                    text: I18n.t("wifi.passwordFor", Ui.preview ? "Home" : win.promptSsid)
+                TextInput {
+                    id: passInput
+                    anchors.fill: parent
+                    anchors.leftMargin: 16
+                    anchors.rightMargin: 16
+                    verticalAlignment: TextInput.AlignVCenter
                     font.family: Ui.sans
-                    font.pixelSize: 12
+                    font.pixelSize: 13
                     color: Theme.on_surface
-                    elide: Text.ElideRight
+                    selectionColor: Theme.accent_dim
+                    echoMode: TextInput.Password
+                    selectByMouse: true
+                    clip: true
+                    onTextChanged: win.promptPass = text
+                    onAccepted: win.submitPrompt()
+                    Keys.onEscapePressed: win.cancelPrompt()
                 }
-                Row {
-                    width: parent.width
-                    spacing: 8
-
-                    Rectangle {
-                        width: parent.width - 88
-                        height: 32
-                        radius: 8
-                        color: Theme.background
-                        border.color: passInput.activeFocus
-                                      ? Theme.accent
-                                      : Ui.glass(Theme.on_surface, 0.10)
-                        border.width: 1
-
-                        TextInput {
-                            id: passInput
-                            anchors.fill: parent
-                            anchors.leftMargin: 10
-                            anchors.rightMargin: 10
-                            verticalAlignment: TextInput.AlignVCenter
-                            font.family: Ui.sans
-                            font.pixelSize: 12
-                            color: Theme.on_surface
-                            echoMode: TextInput.Password
-                            selectByMouse: true
-                            clip: true
-                            focus: win.promptVisible
-                            onTextChanged: win.promptPass = text
-                            onAccepted: win.submitPrompt()
-                            Keys.onEscapePressed: win.cancelPrompt()
-                        }
-                        Text {
-                            anchors.left: parent.left
-                            anchors.leftMargin: 10
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: I18n.t("wifi.password")
-                            font.family: Ui.sans
-                            font.pixelSize: 12
-                            color: Theme.on_surface_variant
-                            visible: passInput.text === ""
-                        }
-                    }
-                    Rectangle {
-                        width: 80
-                        height: 32
-                        radius: 8
-                        color: connectMouse.containsMouse ? Theme.accent_dim : Theme.accent
-                        Behavior on color { ColorAnimation { duration: Ui.durFast } }
-                        Text {
-                            anchors.centerIn: parent
-                            text: I18n.t("wifi.connect")
-                            font.family: Ui.sans
-                            font.pixelSize: 12
-                            font.weight: 500
-                            color: Theme.on_accent
-                        }
-                        MouseArea {
-                            id: connectMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: win.submitPrompt()
-                        }
-                    }
-                }
-                Text {
-                    text: I18n.t("wifi.hint")
-                    font.family: Ui.sans
-                    font.pixelSize: 11
-                    color: Theme.on_surface_variant
+                Label {
+                    x: 16
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: I18n.t("wifi.password")
+                    dim: true
+                    visible: passInput.text === ""
                 }
             }
+            IconBtn {
+                width: 40
+                height: 40
+                primary: true
+                icon: "󰁔"
+                enabled: win.promptPass !== ""
+                onClicked: win.submitPrompt()
+            }
+        }
+        Label {
+            text: I18n.t("wifi.hint")
+            font.pixelSize: 11
+            dim: true
+        }
+    }
+
+    Label {
+        x: 4
+        width: parent.width - 8
+        visible: win.errorMsg !== ""
+        text: win.errorMsg
+        font.pixelSize: 12
+        color: Theme.danger
+        wrapMode: Text.WordWrap
+    }
+
+    ListView {
+        width: parent.width
+        height: Math.min(contentHeight, 370)
+        visible: count > 0
+        model: win.netList
+        spacing: 2
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        delegate: DeviceRow {
+            required property var modelData
+            required property int index
+            icon: win.sigIcon(modelData.signalStrength * 100)
+            title: win.ssidFor(index, modelData.name)
+            subtitle: modelData.connected ? I18n.t("common.connected")
+                    : (modelData.known ? I18n.t("wifi.saved") : "")
+            trailing: win.isOpen(modelData.security) ? "" : "󰌾"
+            trailingIcon: true
+            connected: modelData.connected
+            busy: modelData.state === ConnectionState.Connecting
+                  || modelData.state === ConnectionState.Disconnecting
+            onClicked: win.clickNetwork(modelData)
         }
     }
 }

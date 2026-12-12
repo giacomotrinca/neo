@@ -24,13 +24,20 @@ hl.window_rule({
     no_focus = true,
 })
 
--- ---- Layer rules Quickshell (glassmorphism su barra/pannelli) ----
+-- ---- Layer rules Quickshell (blur su barra e pannelli) ----
 hl.layer_rule({
     name  = "blur-quickshell",
-    match = { namespace = "^quickshell$" },
+    match = { namespace = "^(quickshell|neo-panel)$" },
     blur  = true,
     xray  = false,
     ignore_alpha = 0.2,
+})
+
+-- I pannelli crescono sul posto invece di scivolare dal bordo
+hl.layer_rule({
+    name  = "neo-panel-popin",
+    match = { namespace = "^neo-(panel|tooltip)$" },
+    animation = "popin 92%",
 })
 
 -- ---- Regole finestre specifiche ----

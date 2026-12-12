@@ -1,30 +1,24 @@
 // ============================================================
-//  NEO — Surface.qml · contenitore dei pannelli: grafite piatto,
-//  un solo hairline, nessuna tacca e nessun gradiente.
+//  NEO — Surface.qml · fondo dei pannelli, traslucido sul blur di Hyprland.
 // ============================================================
 import QtQuick
-import Quickshell
 
 Rectangle {
     id: root
     property int pad: Ui.padPanel
-    readonly property int contentWidth: width - pad * 2
+    default property alias content: col.data
 
     radius: Ui.rPanel
-    color: Theme.surface_container
+    color: Ui.glass(Theme.surface, 0.90)
     border.width: 1
-    border.color: Ui.glass(Theme.on_surface, 0.08)
-
-    implicitWidth: 344
+    border.color: Ui.hairline
     implicitHeight: col.implicitHeight + pad * 2
-
-    default property alias content: col.data
 
     Column {
         id: col
         x: root.pad
         y: root.pad
-        width: root.contentWidth
-        spacing: 16
+        width: root.width - root.pad * 2
+        spacing: 14
     }
 }

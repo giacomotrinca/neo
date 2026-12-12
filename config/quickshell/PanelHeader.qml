@@ -1,58 +1,66 @@
 // ============================================================
-//  NEO — PanelHeader.qml · titolo, azione testuale e switch.
+//  NEO — PanelHeader.qml · titolo, sottotitolo, azione e interruttore.
 // ============================================================
 import QtQuick
-import Quickshell
 
 Item {
     id: root
     property string title: ""
-    property string action: ""
-    property bool switchVisible: false
+    property string subtitle: ""
+    property color subtitleColor: Theme.on_surface_variant
+    property bool busy: false           // l'icona di ricerca ruota
     property bool switchChecked: false
-    signal actionClicked()
+    signal searchClicked()
     signal switched(bool next)
 
     width: parent ? parent.width : 0
-    height: 32
+    height: 40
 
-    Text {
-        id: titleLabel
+    Column {
         anchors.left: parent.left
+        anchors.leftMargin: 4
+        anchors.right: actions.left
+        anchors.rightMargin: 12
         anchors.verticalCenter: parent.verticalCenter
-        text: root.title
-        font.family: Ui.sans
-        font.pixelSize: 13
-        font.weight: 500
-        color: Theme.on_surface
+        spacing: 1
+        Label {
+            width: parent.width
+            text: root.title
+            font.pixelSize: 16
+            font.weight: 600
+        }
+        Label {
+            width: parent.width
+            visible: text !== ""
+            text: root.subtitle
+            font.pixelSize: 12
+            color: root.subtitleColor
+        }
     }
-
     Row {
+        id: actions
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 12
-
-        Text {
+        spacing: 10
+        IconBtn {
+            id: search
+            visible: root.switchChecked
             anchors.verticalCenter: parent.verticalCenter
-            text: root.action
-            visible: root.action !== ""
-            font.family: Ui.sans
-            font.pixelSize: 12
-            color: actionMouse.containsMouse ? Theme.on_surface : Theme.on_surface_variant
-            Behavior on color { ColorAnimation { duration: Ui.durFast } }
-            MouseArea {
-                id: actionMouse
-                anchors.fill: parent
-                anchors.margins: -4
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.actionClicked()
+            width: 32
+            height: 32
+            icon: "󰑐"
+            onClicked: root.searchClicked()
+            RotationAnimation on rotation {
+                running: root.busy && root.visible
+                loops: Animation.Infinite
+                from: 0
+                to: 360
+                duration: 1100
+                onStopped: search.rotation = 0
             }
         }
-
         Toggle {
             anchors.verticalCenter: parent.verticalCenter
-            visible: root.switchVisible
             checked: root.switchChecked
             onToggled: (next) => root.switched(next)
         }

@@ -1,163 +1,141 @@
 // ============================================================
-//  NEO — Calendar.qml · calendario popup (clic sull'orologio).
+//  NEO — Calendar.qml · data, meteo e mese (clic sull'orologio).
 // ============================================================
 import QtQuick
-import Quickshell
 
-PanelWindow {
+Panel {
     id: win
-    visible: Ui.calOpen
-    color: "transparent"
-    exclusionMode: ExclusionMode.Ignore
-    anchors.top: true
-    anchors.left: true
-    anchors.right: true
-    margins.top: 52
-    implicitHeight: surface.implicitHeight
+    name: "cal"
+    panelWidth: 336
+    centered: true
 
     property date today: new Date()
-    property int y: today.getFullYear()
-    property int m: today.getMonth()
+    // non "y"/"m": sarebbero facili da confondere con la geometria
+    property int viewYear: today.getFullYear()
+    property int viewMonth: today.getMonth()
+    readonly property int daysInMonth: new Date(viewYear, viewMonth + 1, 0).getDate()
+    readonly property int firstWeekday: (new Date(viewYear, viewMonth, 1).getDay() + 6) % 7   // lunedì = 0
+    readonly property int weeks: Math.ceil((firstWeekday + daysInMonth) / 7)
 
     function cap(s) {
         s = String(s);
         return s.length > 0 ? s.charAt(0).toUpperCase() + s.slice(1) : s;
     }
-    function monthTitle() {
-        return cap(I18n.qtLocale.toString(new Date(y, m, 1), "MMMM yyyy"));
+    function shift(n) {
+        var d = new Date(viewYear, viewMonth + n, 1);
+        viewYear = d.getFullYear();
+        viewMonth = d.getMonth();
     }
-    function dowName(i) {
-        return cap(I18n.qtLocale.dayName(i + 1, Locale.ShortFormat));
+    function reset() {
+        today = new Date();
+        viewYear = today.getFullYear();
+        viewMonth = today.getMonth();
     }
+    function isToday(d) {
+        return d === today.getDate() && viewMonth === today.getMonth() && viewYear === today.getFullYear();
+    }
+    onVisibleChanged: if (visible) reset()
 
-    function daysInMonth() { return new Date(y, m + 1, 0).getDate(); }
-    function firstWeekday() { return (new Date(y, m, 1).getDay() + 6) % 7; } // Lunedì = 0
-    function prev() { if (m === 0) { m = 11; y--; } else { m--; } }
-    function next() { if (m === 11) { m = 0; y++; } else { m++; } }
-    function isToday(d) { return d === today.getDate() && m === today.getMonth() && y === today.getFullYear(); }
-
-    onVisibleChanged: {
-        if (visible) {
-            var n = new Date();
-            today = n;
-            y = n.getFullYear();
-            m = n.getMonth();
+    // ---- oggi e meteo ----
+    Item {
+        width: parent.width
+        height: 48
+        Column {
+            x: 4
+            anchors.verticalCenter: parent.verticalCenter
+            Label { text: win.cap(I18n.qtLocale.toString(win.today, "dddd")); font.pixelSize: 12; dim: true }
+            Label { text: I18n.qtLocale.toString(win.today, "d MMMM"); font.pixelSize: 22; font.weight: 600 }
+        }
+        Column {
+            visible: isFinite(parseFloat(Sys.weatherTemp))
+            anchors.right: parent.right
+            anchors.rightMargin: 4
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 2
+            Row {
+                anchors.right: parent.right
+                spacing: 6
+                Glyph { text: Sys.weatherIcon; font.pixelSize: 17; anchors.verticalCenter: parent.verticalCenter }
+                Label { text: Math.round(parseFloat(Sys.weatherTemp)) + "°"; font.pixelSize: 17; font.weight: 600 }
+            }
+            Label {
+                anchors.right: parent.right
+                width: Math.min(implicitWidth, 130)
+                text: Sys.weatherDesc
+                font.pixelSize: 11
+                dim: true
+            }
         }
     }
 
-    component NavBtn: Rectangle {
-        id: root
-        property string icon: ""
-        signal clicked()
-        width: 28
-        height: 28
-        radius: 8
-        color: hover.containsMouse ? Ui.glass(Theme.on_surface, 0.05) : "transparent"
-        Behavior on color { ColorAnimation { duration: Ui.durFast } }
-
-        MouseArea {
-            id: hover
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: root.clicked()
-        }
-        Text {
-            anchors.centerIn: parent
-            text: root.icon
-            font.family: Ui.mono
-            font.pixelSize: 15
-            color: Theme.on_surface_variant
-        }
-    }
-
-    Surface {
-        id: surface
-        width: 300
-        height: win.implicitHeight
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: win.visible ? 0 : -6
-        opacity: win.visible ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Ui.durPanel; easing.type: Easing.OutCubic } }
-        Behavior on y { NumberAnimation { duration: Ui.durPanel; easing.type: Easing.OutCubic } }
+    Card {
+        spacing: 8
 
         Item {
             width: parent.width
-            height: 28
-
-            NavBtn {
-                anchors.left: parent.left
+            height: 30
+            Label {
+                x: 6
                 anchors.verticalCenter: parent.verticalCenter
-                icon: "󰅁"
-                onClicked: win.prev()
-            }
-            Text {
-                anchors.centerIn: parent
-                text: win.monthTitle()
-                font.family: Ui.sans
-                font.pixelSize: 13
-                font.weight: 500
-                color: Theme.on_surface
+                text: win.cap(I18n.qtLocale.toString(new Date(win.viewYear, win.viewMonth, 1), "MMMM yyyy"))
+                font.weight: 600
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: { win.y = win.today.getFullYear(); win.m = win.today.getMonth(); }
+                    onClicked: win.reset()
                 }
             }
-            NavBtn {
+            Row {
                 anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                icon: "󰅂"
-                onClicked: win.next()
-            }
-        }
-
-        Row {
-            width: parent.width
-            height: 20
-            Repeater {
-                model: 7
-                delegate: Text {
-                    width: parent.width / 7
-                    horizontalAlignment: Text.AlignHCenter
-                    text: win.dowName(index)
-                    font.family: Ui.sans
-                    font.pixelSize: 11
-                    color: Theme.on_surface_variant
-                }
+                spacing: 4
+                IconBtn { width: 30; height: 30; filled: false; icon: "󰅁"; onClicked: win.shift(-1) }
+                IconBtn { width: 30; height: 30; filled: false; icon: "󰅂"; onClicked: win.shift(1) }
             }
         }
 
         Grid {
             id: cal
+            readonly property real cell: width / 7
             width: parent.width
             columns: 7
-            spacing: 4
+
             Repeater {
-                model: 42
-                delegate: Rectangle {
-                    property int day: index - win.firstWeekday() + 1
-                    property bool inMonth: day >= 1 && day <= win.daysInMonth()
-                    width: (cal.width - 6 * cal.spacing) / 7
-                    height: 32
-                    radius: 8
-                    color: "transparent"
-                    Text {
-                        text: inMonth ? String(day) : ""
+                model: 7
+                delegate: Label {
+                    required property int index
+                    width: cal.cell
+                    height: 24
+                    horizontalAlignment: Text.AlignHCenter
+                    text: win.cap(I18n.qtLocale.dayName(index + 1, Locale.ShortFormat))
+                    font.pixelSize: 11
+                    dim: true
+                }
+            }
+            Repeater {
+                model: win.weeks * 7
+                delegate: Item {
+                    id: dayCell
+                    required property int index
+                    readonly property int day: index - win.firstWeekday + 1
+                    readonly property bool inMonth: day >= 1 && day <= win.daysInMonth
+                    readonly property bool current: inMonth && win.isToday(day)
+                    width: cal.cell
+                    height: 36
+                    Rectangle {
+                        visible: dayCell.current
                         anchors.centerIn: parent
-                        anchors.verticalCenterOffset: -1
-                        font.family: Ui.mono
-                        font.pixelSize: 12
-                        font.weight: inMonth && win.isToday(day) ? 500 : 400
-                        color: inMonth && win.isToday(day) ? Theme.accent
-                             : (inMonth ? Theme.on_surface : "transparent")
+                        width: 32
+                        height: 32
+                        radius: 16
+                        color: Theme.accent
                     }
-                    Tick {
-                        visible: inMonth && win.isToday(day)
-                        width: 4
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        anchors.bottom: parent.bottom
-                        anchors.bottomMargin: 3
+                    Label {
+                        anchors.centerIn: parent
+                        visible: dayCell.inMonth
+                        text: dayCell.day
+                        font.weight: dayCell.current ? 700 : 400
+                        color: dayCell.current ? Theme.on_accent
+                             : (dayCell.index % 7 > 4 ? Theme.on_surface_variant : Theme.on_surface)
                     }
                 }
             }

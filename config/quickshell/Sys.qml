@@ -71,6 +71,42 @@ Singleton {
     property int    netUp: 0
     property bool   caffeine: false
 
+    // ---- comandi: aggiornano subito lo stato, il poller poi conferma ----
+    function setVolume(v) {
+        root.volume = Math.max(0, Math.min(100, Math.round(v)));
+        Ui.exec("wpctl set-volume @DEFAULT_AUDIO_SINK@ " + root.volume + "%");
+    }
+    function toggleMute() {
+        root.muted = !root.muted;
+        Ui.exec("wpctl set-mute @DEFAULT_AUDIO_SINK@ " + (root.muted ? "1" : "0"));
+    }
+    // minimo 1%: a zero lo schermo si spegne del tutto
+    function setBrightness(v) {
+        root.brightness = Math.max(1, Math.min(100, Math.round(v)));
+        Ui.exec("brightnessctl -q set " + root.brightness + "%");
+    }
+    function setDnd(next) {
+        root.dnd = next;
+        Ui.exec("dunstctl set-paused " + (next ? "true" : "false"));
+    }
+    function toggleCaffeine() {
+        root.caffeine = !root.caffeine;
+        Ui.exec(root.scriptDir + "/caffeine.sh toggle");
+    }
+    function clearNotifications() {
+        root.notifications = [];
+        root.notifCount = 0;
+        Ui.exec("dunstctl history-clear");
+    }
+
+    // dopo un cambio di profilo: rilegge appena lo script ha finito
+    function refreshModes() { modesTimer.restart(); }
+    Timer {
+        id: modesTimer
+        interval: 400
+        onTriggered: { pollCpuProfile.running = true; pollShift.running = true; pollFan.running = true; pollTurbo.running = true; pollKbd.running = true; pollKbLayout.running = true; }
+    }
+
     // ---- poller one-shot ----
     Component.onCompleted: {
         pollUptime.running = true;

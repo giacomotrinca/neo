@@ -7,7 +7,7 @@ REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT="$REPO_DIR/docs/screenshots"
 LAUNCH="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/launch.sh"
 
-for cmd in grim jq hyprctl qs; do
+for cmd in grim jq hyprctl qs magick; do
     command -v "$cmd" >/dev/null || { echo "missing: $cmd" >&2; exit 1; }
 done
 
@@ -36,7 +36,7 @@ panel_geom() {
     monitor=$(monitor_geom | cut -d' ' -f1)
     hyprctl layers -j | jq -r --arg m "$monitor" '
         .[$m].levels | to_entries[] | .value[]
-        | select(.namespace == "quickshell" and .h > 100)
+        | select(.namespace == "neo-panel")
         | "\(.x) \(.y) \(.w) \(.h)"' | tail -1
 }
 
@@ -49,11 +49,11 @@ shot_panel() {
         return 1
     fi
     read -r x y w h <<< "$geom"
-    if [[ "$name" == "calendar" ]]; then
-        x=$(( (SW - 300) / 2 ))
-        w=300
-    fi
-    grim_retry -g "$((x - 8)),$((y - 8)) $((w + 16))x$((h + 16))" "$OUT/$name.png"
+    grim_retry -g "$x,$y ${w}x$h" "$OUT/$name.png"
+    # angoli trasparenti: stesso raggio di Ui.rPanel
+    magick "$OUT/$name.png" \( -size "${w}x$h" xc:black -fill white \
+        -draw "roundrectangle 0,0 $((w - 1)),$((h - 1)) 26,26" \) \
+        -alpha off -compose CopyOpacity -composite "$OUT/$name.png"
     echo "✓ $name.png"
 }
 
@@ -93,8 +93,6 @@ if [[ -n "$VOL_LINE" ]]; then
     sleep 0.8
 fi
 
-read -r _ SW SH <<< "$(monitor_geom)"
-
 # dashboard: controlli e sistema
 qs ipc call cc tab 0 >/dev/null; shot_panel dashboard-controls
 qs ipc call cc tab 2 >/dev/null; shot_panel dashboard-system
@@ -111,10 +109,8 @@ qs ipc call cc togglePower >/dev/null; shot_panel power
 qs ipc call cc togglePower >/dev/null; sleep 0.2
 
 # compressione lossless
-if command -v magick >/dev/null; then
-    for f in "$OUT"/*.png; do
-        magick "$f" -strip "$f"
-    done
-fi
+for f in "$OUT"/*.png; do
+    magick "$f" -strip "$f"
+done
 
 echo "done: $OUT"

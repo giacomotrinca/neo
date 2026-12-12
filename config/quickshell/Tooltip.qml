@@ -1,38 +1,47 @@
 // ============================================================
-//  NEO — Tooltip.qml · descrizione hover dei moduli della barra.
+//  NEO — Tooltip.qml · descrizione sotto l'elemento della barra.
 // ============================================================
 import QtQuick
 import Quickshell
+import Quickshell.Wayland
 
 PanelWindow {
     id: win
-    visible: Ui.tipVisible && Ui.tip !== ""
+    // piccolo ritardo: niente lampi attraversando la barra col mouse
+    property bool armed: false
+    visible: armed && Ui.tipVisible && Ui.tip !== "" && Ui.openPanel === ""
+    screen: Ui.tipScreen ?? Quickshell.screens[0]
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
-    focusable: false
+    WlrLayershell.namespace: "neo-tooltip"
+    mask: Region {}
     anchors.top: true
     anchors.left: true
-    anchors.right: true
     margins.top: 50
+    margins.left: Math.round(Math.max(12, Math.min((screen ? screen.width : 1920) - implicitWidth - 12,
+                                                  Ui.tipX - implicitWidth / 2)))
+    implicitWidth: Math.ceil(label.implicitWidth) + 24
     implicitHeight: 28
 
+    Timer { id: delay; interval: 350; onTriggered: win.armed = true }
+    Connections {
+        target: Ui
+        function onTipVisibleChanged() {
+            if (Ui.tipVisible) delay.restart();
+            else { delay.stop(); win.armed = false; }
+        }
+    }
+
     Rectangle {
-        id: pill
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.top
-        height: 24
-        radius: 6
+        anchors.fill: parent
+        radius: height / 2
         color: Theme.surface_bright
-        border.color: Ui.glass(Theme.on_surface, 0.08)
-        border.width: 1
-        width: label.implicitWidth + 24
-        Text {
+        Label {
             id: label
-            text: Ui.tip
             anchors.centerIn: parent
-            font.family: Ui.sans
+            text: Ui.tip
             font.pixelSize: 11
-            color: Theme.on_surface
+            font.weight: 500
         }
     }
 }

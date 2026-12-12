@@ -1,32 +1,53 @@
 // ============================================================
-//  NEO — ModBtn.qml · pulsante di modulo della barra (icona + label).
+//  NEO — ModBtn.qml · modulo della barra (icona + label).
 // ============================================================
 import QtQuick
-import QtQuick.Layouts
-import Quickshell
 
 Item {
     id: root
     property string icon: ""
     property string label: ""
-    property bool mono: false
-    property bool active: false
-    property color accent: Theme.accent
-    property int iconSize: 16
+    property bool active: false         // pannello aperto
+    property bool alert: false          // stato da segnalare
+    property color alertColor: Theme.warning
     property int maxLabelWidth: 0
     property string tip: ""
     signal clicked()
     signal rightClicked()
     signal scrolled(int delta)
 
-    implicitWidth: row.implicitWidth + 16
-    implicitHeight: 32
+    implicitWidth: Math.max(28, row.implicitWidth + 18)
+    implicitHeight: 28
+    anchors.verticalCenter: parent ? parent.verticalCenter : undefined
 
     Rectangle {
         anchors.fill: parent
-        radius: 8
-        color: mouse.containsMouse ? Ui.glass(Theme.on_surface, 0.06) : "transparent"
+        radius: height / 2
+        color: root.active ? Ui.glass(Theme.on_surface, 0.16)
+             : (mouse.containsMouse ? Ui.fillHover : "transparent")
         Behavior on color { ColorAnimation { duration: Ui.durFast } }
+    }
+
+    Row {
+        id: row
+        anchors.centerIn: parent
+        spacing: 6
+        Glyph {
+            visible: root.icon !== ""
+            anchors.verticalCenter: parent.verticalCenter
+            text: root.icon
+            font.pixelSize: 15
+            color: root.alert ? root.alertColor : Theme.on_surface
+        }
+        Label {
+            visible: root.label !== ""
+            anchors.verticalCenter: parent.verticalCenter
+            text: root.label
+            font.pixelSize: 12
+            font.weight: 500
+            color: root.alert ? root.alertColor : Theme.on_surface
+            width: root.maxLabelWidth > 0 ? Math.min(implicitWidth, root.maxLabelWidth) : implicitWidth
+        }
     }
 
     MouseArea {
@@ -35,40 +56,12 @@ Item {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        onClicked: (mouse) => {
-            if (mouse.button === Qt.RightButton) root.rightClicked();
+        onClicked: (m) => {
+            if (m.button === Qt.RightButton) root.rightClicked();
             else root.clicked();
         }
-        onEntered: { if (root.tip !== "") { Ui.tip = root.tip; Ui.tipVisible = true; } }
-        onExited: Ui.tipVisible = false
-        onWheel: (wheel) => root.scrolled(wheel.angleDelta.y)
-    }
-
-    RowLayout {
-        id: row
-        anchors.centerIn: parent
-        spacing: 6
-
-        Text {
-            text: root.icon
-            font.family: Ui.mono
-            font.pixelSize: root.iconSize
-            color: root.active || mouse.containsMouse ? root.accent : Theme.on_surface_variant
-            Behavior on color { ColorAnimation { duration: Ui.durFast } }
-            visible: root.icon !== ""
-            Layout.alignment: Qt.AlignVCenter
-        }
-        Text {
-            text: root.label
-            font.family: root.mono ? Ui.mono : Ui.sans
-            font.pixelSize: 12
-            color: root.active ? root.accent
-                 : (mouse.containsMouse ? Theme.on_surface : Theme.on_surface_variant)
-            Behavior on color { ColorAnimation { duration: Ui.durFast } }
-            visible: root.label !== ""
-            elide: Text.ElideRight
-            Layout.alignment: Qt.AlignVCenter
-            Layout.preferredWidth: root.maxLabelWidth > 0 ? Math.min(implicitWidth, root.maxLabelWidth) : implicitWidth
-        }
+        onEntered: Ui.showTip(root, root.tip)
+        onExited: Ui.hideTip()
+        onWheel: (w) => root.scrolled(w.angleDelta.y)
     }
 }

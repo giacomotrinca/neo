@@ -1,33 +1,25 @@
 // ============================================================
-//  NEO — Pill.qml · pillola piatta della barra.
-//  Nessun gradiente, nessun riflesso: superficie + hairline.
+//  NEO — Pill.qml · capsula della barra.
 // ============================================================
 import QtQuick
-import Quickshell
 
 Rectangle {
     id: root
-
-    radius: 12
-    property int padX: 6
-    property int padY: 0
+    property int padX: 4
     property int spacing: 2
-    property int contentHeight: 32
-
-    color: Ui.glass(Theme.surface, 0.82)
-    border.color: Ui.glass(Theme.on_surface, 0.08)
-    border.width: 1
-
-    implicitWidth: row.implicitWidth + padX * 2
-    implicitHeight: contentHeight + padY * 2
-
     default property alias content: row.data
+
+    radius: height / 2
+    color: Ui.glass(Theme.surface, 0.84)
+    border.color: Ui.hairline
+    border.width: 1
+    implicitWidth: row.implicitWidth + padX * 2
+    implicitHeight: 36
 
     Row {
         id: row
         x: root.padX
-        anchors.verticalCenter: parent.verticalCenter
-        height: root.contentHeight
+        height: parent.height
         spacing: root.spacing
     }
 }

@@ -10,12 +10,10 @@ if ! command -v dunstctl >/dev/null 2>&1 || ! command -v jq >/dev/null 2>&1; the
     exit 0
 fi
 
-# dunstctl history -> {"type":"aa{sv}","data":[[ {...}, ... ], ...]}
-# Ogni notifica è una lista di voci {nome: {data: valore}}; le appiattiamo.
-dunstctl history 2>/dev/null | jq -c '[.data[] |
-    [.[] | to_entries[] | {key: .key, value: (.value.data // .value)}]
-    | from_entries
-    | {appname: (.appname // "app"),
-       summary: (.summary // ""),
-       body:    (.body // ""),
-       urgency: (.urgency // 1)}]' 2>/dev/null || echo '[]'
+# dunstctl history -> {"type":"aa{sv}","data":[[ {notifica}, ... ]]}
+# dove ogni notifica è {campo: {type, data}}.
+dunstctl history 2>/dev/null | jq -c '[.data[][] |
+    {appname: (.appname.data // "app"),
+     summary: (.summary.data // ""),
+     body:    (.body.data // ""),
+     urgency: (.urgency.data // "NORMAL")}]' 2>/dev/null || echo '[]'
