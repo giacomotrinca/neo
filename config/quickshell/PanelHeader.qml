@@ -16,9 +16,19 @@ Item {
     width: parent ? parent.width : 0
     height: 40
 
+    // solo se il pannello è stato aperto dal control center
+    IconBtn {
+        id: back
+        visible: Ui.returnTo !== ""
+        anchors.verticalCenter: parent.verticalCenter
+        width: 32
+        height: 32
+        icon: "󰅁"
+        onClicked: Ui.goBack()
+    }
     Column {
         anchors.left: parent.left
-        anchors.leftMargin: 4
+        anchors.leftMargin: back.visible ? 44 : 4
         anchors.right: actions.left
         anchors.rightMargin: 12
         anchors.verticalCenter: parent.verticalCenter

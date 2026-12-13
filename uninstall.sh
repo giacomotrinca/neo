@@ -9,7 +9,7 @@ DRY=0
 [[ "${1:-}" == "--dry-run" ]] && DRY=1
 
 echo "NEO uninstall (symlinks only)"
-mapfile -t FILES < <(git -C "$REPO_DIR" ls-files config | sed 's|^config/||')
+mapfile -t FILES < <(git -C "$REPO_DIR" ls-files --cached --others --exclude-standard config | sed 's|^config/||')
 
 removed=0
 for rel in "${FILES[@]}"; do

@@ -4,7 +4,8 @@
 # a 0-100 frame per frame (la barra più alta di ogni frame = 100), così le barre
 # restano sempre dentro l'altezza fissa del widget.
 export LC_ALL=C
-cava -p "$HOME/.config/cava/config" 2>/dev/null | while IFS= read -r line; do
+# alla chiusura dello script cava non deve sopravvivere
+setpriv --pdeathsig TERM cava -p "$HOME/.config/cava/config" 2>/dev/null | while IFS= read -r line; do
     cleaned="${line%;}"
     awk -v s="$cleaned" 'BEGIN{
         n = split(s, a, ";");

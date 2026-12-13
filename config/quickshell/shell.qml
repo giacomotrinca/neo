@@ -12,4 +12,5 @@ Scope {
     PowerMenu {}
     Calendar {}
     Tooltip {}
+    Osd {}
 }

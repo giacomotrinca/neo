@@ -5,7 +5,6 @@
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
-import Quickshell.Networking
 import Quickshell.Bluetooth
 import Quickshell.Services.SystemTray
 
@@ -28,43 +27,15 @@ Variants {
         Component.onDestruction: Ui.barWindows = Ui.barWindows.filter(w => w !== bar)
 
         // ---- icone ----
-        function volIcon() {
-            if (Sys.muted) return "󰝟";
-            if (Sys.volume >= 66) return "󰕾";
-            if (Sys.volume >= 33) return "󰖀";
-            if (Sys.volume > 0) return "󰕿";
-            return "󰸈";
-        }
-        // NB: Networking.devices / device.networks sono ObjectModel, non array JS:
-        // si usa .values (devices.length e devices[i] valgono undefined).
-        readonly property var wifiNet: {
-            var devs = Networking.devices.values;
-            for (var i = 0; i < devs.length; i++) {
-                if (devs[i].type !== DeviceType.Wifi) continue;
-                var nets = devs[i].networks.values;
-                for (var j = 0; j < nets.length; j++)
-                    if (nets[j].connected) return nets[j];
-            }
-            return null;
-        }
-        function wifiIcon() {
-            if (!Networking.wifiEnabled) return "󰤮";
-            if (!wifiNet) return "󰤯";
-            var s = wifiNet.signalStrength * 100;   // 0..1, non 0..100
-            if (s >= 80) return "󰤨";
-            if (s >= 60) return "󰤥";
-            if (s >= 40) return "󰤢";
-            if (s >= 20) return "󰤟";
-            return "󰤯";
-        }
-        function wifiLabel() {
-            if (Ui.preview) return "Home";
-            return Networking.wifiEnabled && wifiNet ? wifiNet.name : "";
-        }
         function btIcon() {
             var a = Bluetooth.defaultAdapter;
             if (!a || !a.enabled) return "󰂲";
             return Bluetooth.devices.values.some(d => d.connected) ? "󰂱" : "󰂯";
+        }
+
+        function btTip() {
+            var names = Bluetooth.devices.values.filter(d => d.connected).map(d => d.name);
+            return names.length > 0 ? names.join(" · ") : I18n.t("bar.bluetooth");
         }
 
         // ===== SINISTRA: workspace =====
@@ -75,6 +46,8 @@ Variants {
             y: 6
             padX: 5
             spacing: 4
+
+            WheelSteps { id: wsWheel; cooldown: 120; onStep: (dir) => Hyprland.dispatch('hl.dsp.focus({ workspace = "e' + (dir > 0 ? "-1" : "+1") + '" })') }
 
             Repeater {
                 model: Hyprland.workspaces.values.filter(w => w.id > 0).sort((a, b) => a.id - b.id)
@@ -111,6 +84,7 @@ Variants {
                         onEntered: Ui.showTip(wsBtn, I18n.t("bar.workspace", wsBtn.ws.id))
                         onExited: Ui.hideTip()
                         onClicked: wsBtn.ws.activate()
+                        onWheel: (w) => wsWheel.feed(w.angleDelta.y)
                     }
                 }
             }
@@ -169,23 +143,43 @@ Variants {
             Repeater {
                 model: SystemTray.items
                 delegate: Item {
+                    id: tray
+                    required property var modelData
                     width: 28
                     height: 28
                     anchors.verticalCenter: parent.verticalCenter
+
+                    function openMenu() {
+                        Ui.closeAll();
+                        Ui.hideTip();
+                        var p = tray.mapToItem(null, 0, tray.height + 8);
+                        tray.modelData.display(bar, p.x, p.y);
+                    }
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 14
+                        color: trayMouse.containsMouse ? Ui.fillHover : "transparent"
+                        Behavior on color { ColorAnimation { duration: Ui.durFast } }
+                    }
                     Image {
-                        source: modelData.icon
+                        source: tray.modelData.icon
                         sourceSize: Qt.size(32, 32)
                         width: 16
                         height: 16
                         anchors.centerIn: parent
                     }
                     MouseArea {
+                        id: trayMouse
                         anchors.fill: parent
+                        hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-                        onClicked: (mouse) => {
-                            if (mouse.button === Qt.RightButton) modelData.secondaryActivate();
-                            else modelData.activate();
+                        onEntered: Ui.showTip(tray, tray.modelData.tooltipTitle || tray.modelData.title || "")
+                        onExited: Ui.hideTip()
+                        onClicked: (m) => {
+                            if (m.button === Qt.MiddleButton) tray.modelData.secondaryActivate();
+                            else if (tray.modelData.hasMenu && (m.button === Qt.RightButton || tray.modelData.onlyMenu)) tray.openMenu();
+                            else tray.modelData.activate();
                         }
                     }
                 }
@@ -199,30 +193,39 @@ Variants {
                 tip: I18n.t("bar.player")
                 onClicked: Media.toggle()
                 onRightClicked: Ui.openDashTab(1)
-                onScrolled: (delta) => { if (delta > 0) Media.next(); else Media.previous(); }
+                wheelCooldown: 500
+                onScrolled: (dir) => { if (dir > 0) Media.next(); else Media.previous(); }
             }
             ModBtn {
-                icon: bar.wifiIcon()
-                label: bar.wifiLabel()
+                icon: Wifi.icon
+                label: Wifi.ssid
                 maxLabelWidth: 110
                 active: Ui.wifiOpen
-                tip: I18n.t("bar.wifi")
-                onClicked: Ui.toggleWifi()
+                tip: Wifi.net ? Wifi.ssid + " · " + Wifi.signal + "%" : I18n.t("bar.wifi")
+                onClicked: Ui.toggleWifi(this)
             }
             ModBtn {
                 icon: bar.btIcon()
                 active: Ui.btOpen
-                tip: I18n.t("bar.bluetooth")
-                onClicked: Ui.toggleBt()
+                tip: bar.btTip()
+                onClicked: Ui.toggleBt(this)
             }
             ModBtn {
-                icon: bar.volIcon()
-                label: Sys.volume + "%"
-                alert: Sys.muted
-                tip: Sys.muted ? I18n.t("bar.muted") : I18n.t("bar.volume")
-                onClicked: Sys.toggleMute()
+                icon: Audio.icon
+                label: Audio.volume + "%"
+                alert: Audio.muted
+                tip: Audio.muted ? I18n.t("bar.muted") : Audio.label(Audio.sink)
+                onClicked: Audio.toggleMute()
                 onRightClicked: Ui.exec("pavucontrol")
-                onScrolled: (delta) => Sys.setVolume(Sys.volume + (delta > 0 ? 5 : -5))
+                onScrolled: (dir) => Audio.setVolume(Audio.volume + dir * 5)
+            }
+            // solo da acceso: tiene sveglio il PC e consuma batteria
+            ModBtn {
+                visible: Sys.caffeine
+                icon: "󰅶"
+                alert: true
+                tip: I18n.t("bar.caffeine")
+                onClicked: Sys.toggleCaffeine()
             }
             ModBtn {
                 visible: Battery.present
@@ -231,11 +234,12 @@ Variants {
                 alert: Battery.low
                 alertColor: Theme.danger
                 tip: Battery.time !== "" ? Battery.status + " · " + Battery.time : Battery.status
-                onClicked: Ui.exec("~/.config/hypr/scripts/power-manager.sh toggle")
+                onClicked: Ui.dashOpen && Ui.dashTab === 0 ? Ui.closeAll() : Ui.openDashTab(0)
             }
             ModBtn {
                 icon: Sys.dnd ? "󰂛" : "󰂚"
-                label: Sys.notifCount > 0 ? String(Sys.notifCount) : ""
+                label: Sys.unread > 0 ? String(Sys.unread) : ""
+                dot: Sys.unread > 0
                 alert: Sys.dnd
                 active: Ui.dashOpen && Ui.dashTab === 3
                 tip: I18n.t("bar.notifications")

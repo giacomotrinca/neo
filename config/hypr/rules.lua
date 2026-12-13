@@ -27,7 +27,7 @@ hl.window_rule({
 -- ---- Layer rules Quickshell (blur su barra e pannelli) ----
 hl.layer_rule({
     name  = "blur-quickshell",
-    match = { namespace = "^(quickshell|neo-panel)$" },
+    match = { namespace = "^(quickshell|neo-panel|neo-osd)$" },
     blur  = true,
     xray  = false,
     ignore_alpha = 0.2,
@@ -36,7 +36,7 @@ hl.layer_rule({
 -- I pannelli crescono sul posto invece di scivolare dal bordo
 hl.layer_rule({
     name  = "neo-panel-popin",
-    match = { namespace = "^neo-(panel|tooltip)$" },
+    match = { namespace = "^neo-(panel|tooltip|osd)$" },
     animation = "popin 92%",
 })
 

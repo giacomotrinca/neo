@@ -13,16 +13,16 @@ NEO is a Hyprland status bar and control center written in QML with Quickshell. 
 
 ## What it does
 
-The bar is three capsules: workspaces on the left, the clock in the middle, status on the right. The active workspace stretches into a red capsule and the ones holding windows are lit. Media controls answer to click and scroll, the Wi-Fi icon shows the current SSID, and the battery turns red below 20%.
+The bar is three capsules: workspaces on the left, the clock in the middle, status on the right. The active workspace stretches into a red capsule and the ones holding windows are lit. Media controls answer to click and scroll, the Wi-Fi icon shows the current SSID, the bell counts unread notifications, and the battery turns red below 20%.
 
 The control center has four tabs.
 
-- Controls: tiles for Wi-Fi, Bluetooth, do not disturb and Caffeine, volume and brightness sliders, quick apps from `quickapps.json`, battery charge, power draw and health.
+- Controls: tiles for Wi-Fi, Bluetooth, do not disturb and Caffeine, volume and brightness sliders, audio output picker, quick apps from `quickapps.json`, battery charge, power draw, health and power profile.
 - Media: cover art, track info, seek bar, playback buttons and a cava visualizer that stays hidden while the system is silent.
-- System: live CPU, RAM, iGPU and NVIDIA meters, CPU, fan, turbo and keyboard modes, kernel and network details.
-- Notifications: dunst history with a clear action.
+- System: live CPU, RAM, iGPU and NVIDIA meters (click NVIDIA to start or pause its monitoring), fan, turbo and keyboard modes, kernel and network details.
+- Notifications: dunst history with icons and age; dismiss one or clear them all.
 
-Wi-Fi (including the password prompt), Bluetooth, calendar with the current weather, and power panels open from the bar. Volume, brightness and media respond to the scroll wheel. Each panel sizes itself to its content and closes with Esc or a click outside.
+Wi-Fi (including the password prompt), Bluetooth, calendar with the current weather, and power panels open from the bar. Volume, brightness and media respond to the scroll wheel. The volume, microphone and brightness keys show an on-screen indicator. Log out, restart and shut down ask for a second click. Each panel opens under its button, sizes itself to its content and closes with Esc or a click outside.
 
 ## Panels and menus
 
@@ -49,7 +49,12 @@ Wi-Fi (including the password prompt), Bluetooth, calendar with the current weat
 | Right click on the bell | Do not disturb |
 | Right click on the volume | `pavucontrol` |
 | Right click on the track | Media tab |
-| Right click on a Bluetooth device | Forget it |
+| Scroll on the workspaces | Switch workspace |
+| Right click on a tray icon | Its menu |
+| Trash icon on a network or device, twice | Forget it |
+| Arrows, `Enter` | Move in the Wi-Fi, Bluetooth and power panels |
+| Arrows, `Tab`, `1`-`4` | Switch control center tab |
+| Arrows, `Home` | Change month or year, back to today |
 
 Every panel is also reachable over IPC, which is how you would bind your own keys:
 
@@ -86,7 +91,7 @@ Strings live in `config/quickshell/i18n/En.js` and `It.js`. `scripts/check-i18n.
 
 ## Install
 
-You need Hyprland and these tools on `PATH`: `quickshell`, `jq`, `brightnessctl`, `wpctl` (WirePlumber), `cava`, `dunst`, UPower, NetworkManager and BlueZ. The fonts are Inter and JetBrainsMono Nerd Font. Optional parts: OpenRGB for the RGB profiles, hyprpaper for the wallpaper, hypridle, hyprlock, hyprlauncher, `playerctl` for the media keys, `grim`, `slurp` and `wl-copy` for screenshots, `wf-recorder` for screen recording, and `pavucontrol`.
+You need Hyprland and these tools on `PATH`: `quickshell`, `jq`, `brightnessctl`, `wpctl` (WirePlumber), `cava`, `dunst`, `gdbus`, UPower, NetworkManager and BlueZ. The fonts are Inter and JetBrainsMono Nerd Font. Optional parts: OpenRGB for the RGB profiles, hyprpaper for the wallpaper, hypridle, hyprlock, hyprlauncher, `playerctl` for the media keys, `grim`, `slurp` and `wl-copy` for screenshots, `wf-recorder` for screen recording, and `pavucontrol`.
 
 ```bash
 git clone https://github.com/giacomotrinca/neo.git
@@ -94,7 +99,7 @@ cd neo
 ./install.sh
 ```
 
-`install.sh` symlinks the tracked files into `~/.config`, keeps the real directories in place and backs up anything it replaces under `~/.config-backup-<timestamp>/`. `--copy` copies instead of linking, `--dry-run` prints the plan, and `--no-generate` skips the theme step. Then start the session:
+`install.sh` symlinks the tracked files into `~/.config`, keeps the real directories in place and backs up anything it replaces under `~/.config-backup-<timestamp>/`. `--copy` copies instead of linking, `--only quickshell` limits it to one file or folder and can be repeated, `--dry-run` prints the plan, and `--no-generate` skips the theme step. Then start the session:
 
 ```bash
 hyprctl reload

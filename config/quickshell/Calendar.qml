@@ -1,5 +1,6 @@
 // ============================================================
 //  NEO — Calendar.qml · data, meteo e mese (clic sull'orologio).
+//  Frecce o rotella per cambiare mese, Home per tornare a oggi.
 // ============================================================
 import QtQuick
 
@@ -13,9 +14,8 @@ Panel {
     // non "y"/"m": sarebbero facili da confondere con la geometria
     property int viewYear: today.getFullYear()
     property int viewMonth: today.getMonth()
-    readonly property int daysInMonth: new Date(viewYear, viewMonth + 1, 0).getDate()
     readonly property int firstWeekday: (new Date(viewYear, viewMonth, 1).getDay() + 6) % 7   // lunedì = 0
-    readonly property int weeks: Math.ceil((firstWeekday + daysInMonth) / 7)
+    readonly property bool currentMonth: viewYear === today.getFullYear() && viewMonth === today.getMonth()
 
     function cap(s) {
         s = String(s);
@@ -31,8 +31,18 @@ Panel {
         viewYear = today.getFullYear();
         viewMonth = today.getMonth();
     }
-    function isToday(d) {
-        return d === today.getDate() && viewMonth === today.getMonth() && viewYear === today.getFullYear();
+    // sempre sei settimane: il pannello non cambia altezza sfogliando i mesi
+    function dateAt(i) { return new Date(viewYear, viewMonth, i - firstWeekday + 1); }
+
+    WheelSteps { id: wheel; cooldown: 120; onStep: (dir) => win.shift(-dir) }
+    onKeyPressed: (e) => {
+        if (e.key === Qt.Key_Left) win.shift(-1);
+        else if (e.key === Qt.Key_Right) win.shift(1);
+        else if (e.key === Qt.Key_Up) win.shift(-12);
+        else if (e.key === Qt.Key_Down) win.shift(12);
+        else if (e.key === Qt.Key_Home) win.reset();
+        else return;
+        e.accepted = true;
     }
     onVisibleChanged: if (visible) reset()
 
@@ -70,6 +80,7 @@ Panel {
 
     Card {
         spacing: 8
+        WheelHandler { onWheel: (e) => wheel.feed(e.angleDelta.y) }
 
         Item {
             width: parent.width
@@ -79,15 +90,26 @@ Panel {
                 anchors.verticalCenter: parent.verticalCenter
                 text: win.cap(I18n.qtLocale.toString(new Date(win.viewYear, win.viewMonth, 1), "MMMM yyyy"))
                 font.weight: 600
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: win.reset()
-                }
             }
             Row {
                 anchors.right: parent.right
                 spacing: 4
+                Rectangle {
+                    visible: !win.currentMonth
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: todayLabel.implicitWidth + 20
+                    height: 26
+                    radius: 13
+                    color: todayMouse.containsMouse ? Ui.fillHover : Ui.fill
+                    Label { id: todayLabel; anchors.centerIn: parent; text: I18n.t("cal.today"); font.pixelSize: 11; font.weight: 600 }
+                    MouseArea {
+                        id: todayMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: win.reset()
+                    }
+                }
                 IconBtn { width: 30; height: 30; filled: false; icon: "󰅁"; onClicked: win.shift(-1) }
                 IconBtn { width: 30; height: 30; filled: false; icon: "󰅂"; onClicked: win.shift(1) }
             }
@@ -112,27 +134,27 @@ Panel {
                 }
             }
             Repeater {
-                model: win.weeks * 7
+                model: 42
                 delegate: Item {
                     id: dayCell
                     required property int index
-                    readonly property int day: index - win.firstWeekday + 1
-                    readonly property bool inMonth: day >= 1 && day <= win.daysInMonth
-                    readonly property bool current: inMonth && win.isToday(day)
+                    readonly property var date: win.dateAt(index)
+                    readonly property bool inMonth: date.getMonth() === win.viewMonth
+                    readonly property bool current: date.toDateString() === win.today.toDateString()
                     width: cal.cell
-                    height: 36
+                    height: 34
                     Rectangle {
                         visible: dayCell.current
                         anchors.centerIn: parent
-                        width: 32
-                        height: 32
-                        radius: 16
+                        width: 30
+                        height: 30
+                        radius: 15
                         color: Theme.accent
                     }
                     Label {
                         anchors.centerIn: parent
-                        visible: dayCell.inMonth
-                        text: dayCell.day
+                        opacity: dayCell.inMonth || dayCell.current ? 1 : 0.35
+                        text: dayCell.date.getDate()
                         font.weight: dayCell.current ? 700 : 400
                         color: dayCell.current ? Theme.on_accent
                              : (dayCell.index % 7 > 4 ? Theme.on_surface_variant : Theme.on_surface)

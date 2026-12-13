@@ -30,6 +30,15 @@ Singleton {
         return s;
     }
 
+    // quanto tempo fa: "ora" / "5 min fa" / "2 h fa" / "1 g fa" (epoch in secondi)
+    function ago(at, now) {
+        var m = Math.max(0, Math.floor((now - at) / 60));
+        if (m < 1) return t("time.now");
+        if (m < 60) return t("time.agoMin", m);
+        if (m < 1440) return t("time.agoHours", Math.floor(m / 60));
+        return t("time.agoDays", Math.floor(m / 1440));
+    }
+
     // secondi → "2 g 3 h" / "1 h 20 min" / "45 min"
     function uptime(sec) {
         var s = Math.max(0, Math.floor(Number(sec) || 0));

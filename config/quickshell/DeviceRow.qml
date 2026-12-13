@@ -1,5 +1,6 @@
 // ============================================================
 //  NEO — DeviceRow.qml · riga di una rete Wi-Fi o di un dispositivo.
+//  In hover dice cosa farà il clic e mostra il cestino, se rimovibile.
 // ============================================================
 import QtQuick
 
@@ -8,19 +9,30 @@ Rectangle {
     property string icon: ""
     property string title: ""
     property string subtitle: ""
+    property string action: ""          // descrizione del clic, in hover
     property string trailing: ""
     property bool trailingIcon: false
     property bool connected: false
     property bool busy: false
+    property bool current: false        // selezione da tastiera
+    property bool removable: false
+    readonly property bool focused: hover.hovered || current
     signal clicked()
-    signal rightClicked()
+    signal removed()
 
     width: parent ? parent.width : 0
     height: 52
     radius: Ui.rControl + 4
-    color: mouse.containsMouse ? Ui.fillHover : (connected ? Ui.fill : "transparent")
-    opacity: busy ? 0.6 : 1
+    color: focused ? Ui.fillHover : (connected ? Ui.fill : "transparent")
     Behavior on color { ColorAnimation { duration: Ui.durFast } }
+
+    // HoverHandler e non MouseArea: resta attivo anche sopra il cestino
+    HoverHandler { id: hover }
+    MouseArea {
+        anchors.fill: parent
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.clicked()
+    }
 
     Rectangle {
         id: badge
@@ -35,6 +47,13 @@ Rectangle {
             text: root.icon
             color: root.connected ? Theme.on_accent : Theme.on_surface
         }
+        SequentialAnimation on opacity {
+            running: root.busy && root.visible
+            loops: Animation.Infinite
+            onStopped: badge.opacity = 1
+            NumberAnimation { to: 0.35; duration: 500; easing.type: Easing.InOutSine }
+            NumberAnimation { to: 1; duration: 500; easing.type: Easing.InOutSine }
+        }
     }
     Column {
         anchors.left: badge.right
@@ -44,28 +63,41 @@ Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 1
         Label { width: parent.width; text: root.title; font.weight: 500 }
-        Label { width: parent.width; text: root.subtitle; visible: text !== ""; font.pixelSize: 11; dim: true }
+        Label {
+            width: parent.width
+            visible: text !== ""
+            text: trash.armed ? I18n.t("common.confirmRemove")
+                : (root.focused && !root.busy && root.action !== "" ? root.action : root.subtitle)
+            font.pixelSize: 11
+            color: trash.armed ? Theme.danger : Theme.on_surface_variant
+        }
     }
-    Text {
+    Row {
         id: tail
         anchors.right: parent.right
-        anchors.rightMargin: 14
+        anchors.rightMargin: 10
         anchors.verticalCenter: parent.verticalCenter
-        text: root.trailing
-        font.family: root.trailingIcon ? Ui.mono : Ui.sans
-        font.features: Ui.tabular
-        font.pixelSize: 12
-        color: Theme.on_surface_variant
-    }
-    MouseArea {
-        id: mouse
-        anchors.fill: parent
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
-        onClicked: (m) => {
-            if (m.button === Qt.RightButton) root.rightClicked();
-            else root.clicked();
+        spacing: 6
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: text !== "" && !trash.visible
+            rightPadding: 4
+            text: root.trailing
+            font.family: root.trailingIcon ? Ui.mono : Ui.sans
+            font.features: Ui.tabular
+            font.pixelSize: 12
+            color: Theme.on_surface_variant
+        }
+        IconBtn {
+            id: trash
+            visible: root.removable && (root.focused || armed)
+            width: 32
+            height: 32
+            filled: false
+            danger: true
+            confirm: true
+            icon: "󰩺"
+            onClicked: root.removed()
         }
     }
 }

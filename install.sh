@@ -8,16 +8,18 @@ CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}"
 MODE="link"
 DRY=0
 GENERATE=1
+ONLY=()
 STAMP="$(date +%Y%m%d-%H%M%S)"
 BACKUP_DIR="$HOME/.config-backup-$STAMP"
 BACKED_UP=0
 
 usage() {
     cat <<'EOF'
-Usage: ./install.sh [--link|--copy] [--dry-run] [--no-generate]
+Usage: ./install.sh [--link|--copy] [--only PATH]... [--dry-run] [--no-generate]
 
   --link         symlink tracked files into ~/.config (default)
   --copy         copy files instead of linking
+  --only PATH    install only this file or folder under config/ (repeatable)
   --dry-run      print what would happen, touch nothing
   --no-generate  skip theme/generate.py
 
@@ -29,6 +31,9 @@ while (($#)); do
     case "$1" in
         --link) MODE="link" ;;
         --copy) MODE="copy" ;;
+        --only)
+            [[ -n "${2:-}" ]] || { echo "--only needs a path" >&2; exit 2; }
+            ONLY+=("${2%/}"); shift ;;
         --dry-run) DRY=1 ;;
         --no-generate) GENERATE=0 ;;
         -h|--help) usage; exit 0 ;;
@@ -42,7 +47,18 @@ if [[ ! -d "$REPO_DIR/.git" ]]; then
     exit 1
 fi
 
-mapfile -t FILES < <(git -C "$REPO_DIR" ls-files config | sed 's|^config/||')
+mapfile -t FILES < <(git -C "$REPO_DIR" ls-files --cached --others --exclude-standard config | sed 's|^config/||')
+
+if (( ${#ONLY[@]} )); then
+    picked=()
+    for rel in "${FILES[@]}"; do
+        for want in "${ONLY[@]}"; do
+            [[ "$rel" == "$want" || "$rel" == "$want"/* ]] && { picked+=("$rel"); break; }
+        done
+    done
+    (( ${#picked[@]} )) || { echo "error: nothing matches --only ${ONLY[*]}" >&2; exit 1; }
+    FILES=("${picked[@]}")
+fi
 
 backup_target() {
     local rel="$1" target="$2"

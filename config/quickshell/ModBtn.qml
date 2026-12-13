@@ -9,16 +9,23 @@ Item {
     property string label: ""
     property bool active: false         // pannello aperto
     property bool alert: false          // stato da segnalare
+    property bool dot: false            // qualcosa di nuovo
     property color alertColor: Theme.warning
     property int maxLabelWidth: 0
     property string tip: ""
+    property alias wheelCooldown: wheel.cooldown
     signal clicked()
     signal rightClicked()
-    signal scrolled(int delta)
+    signal scrolled(int dir)
 
     implicitWidth: Math.max(28, row.implicitWidth + 18)
     implicitHeight: 28
     anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+
+    WheelSteps { id: wheel; onStep: (dir) => root.scrolled(dir) }
+
+    // il suggerimento aperto segue il valore (es. volume con la rotella)
+    onTipChanged: if (mouse.containsMouse && Ui.tipVisible) Ui.showTip(root, root.tip)
 
     Rectangle {
         anchors.fill: parent
@@ -33,11 +40,21 @@ Item {
         anchors.centerIn: parent
         spacing: 6
         Glyph {
+            id: glyph
             visible: root.icon !== ""
             anchors.verticalCenter: parent.verticalCenter
             text: root.icon
             font.pixelSize: 15
             color: root.alert ? root.alertColor : Theme.on_surface
+            Rectangle {
+                visible: root.dot
+                x: parent.width - 4
+                y: 1
+                width: 7
+                height: 7
+                radius: 4
+                color: Theme.accent
+            }
         }
         Label {
             visible: root.label !== ""
@@ -62,6 +79,6 @@ Item {
         }
         onEntered: Ui.showTip(root, root.tip)
         onExited: Ui.hideTip()
-        onWheel: (w) => root.scrolled(w.angleDelta.y)
+        onWheel: (w) => wheel.feed(w.angleDelta.y)
     }
 }

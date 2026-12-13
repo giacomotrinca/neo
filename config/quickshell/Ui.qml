@@ -51,6 +51,14 @@ Singleton {
     readonly property bool powerOpen: openPanel === "power"
     readonly property bool calOpen: openPanel === "cal"
 
+    // dove aprire il pannello: centro del pulsante (-1 = bordo destro) e schermo
+    property real anchorX: -1
+    property var panelScreen: null
+    // pannello a cui tornare, se si arriva dal control center
+    property string returnTo: ""
+    // i cambi fatti dalla shell non mostrano l'OSD
+    property double osdQuietUntil: 0
+
     // finestre della barra: restano cliccabili mentre un pannello ha il grab
     property var barWindows: []
 
@@ -81,21 +89,46 @@ Singleton {
         Hyprland.dispatch('hl.dsp.exec_cmd("' + String(cmd).replace(/"/g, '\\"') + '")');
     }
 
-    function togglePanel(name) {
+    function focusedScreen() {
+        var m = Hyprland.focusedMonitor;
+        return Quickshell.screens.find(s => m && s.name === m.name) ?? Quickshell.screens[0];
+    }
+    // `item` è il pulsante della barra; senza, si apre sullo schermo attivo
+    function open(name, item) {
+        var w = item ? item.QsWindow.window : null;
         root.hideTip();
-        root.openPanel = root.openPanel === name ? "" : name;
+        root.returnTo = "";
+        root.anchorX = item ? item.mapToItem(null, item.width / 2, 0).x : -1;
+        root.panelScreen = w ? w.screen : root.focusedScreen();
+        root.openPanel = name;
+    }
+    function togglePanel(name, item) {
+        if (root.openPanel === name) root.closeAll();
+        else root.open(name, item);
     }
     function toggleDash() { root.togglePanel("dash"); }
-    function toggleWifi() { root.togglePanel("wifi"); }
-    function toggleBt() { root.togglePanel("bt"); }
+    function toggleWifi(item) { root.togglePanel("wifi", item); }
+    function toggleBt(item) { root.togglePanel("bt", item); }
     function togglePower() { root.togglePanel("power"); }
     function toggleCal() { root.togglePanel("cal"); }
     function openDashTab(t) {
-        root.hideTip();
         root.dashTab = t;
-        root.openPanel = "dash";
+        root.open("dash");
     }
-    function closeAll() { root.openPanel = ""; }
+    // dal control center: stessa posizione e freccia per tornare
+    function drill(name) {
+        root.returnTo = root.openPanel;
+        root.openPanel = name;
+    }
+    function goBack() {
+        var to = root.returnTo;
+        root.returnTo = "";
+        root.openPanel = to;
+    }
+    function quietOsd() { root.osdQuietUntil = Date.now() + 600; }
+    function closeAll() { root.openPanel = ""; root.returnTo = ""; }
+    // diretto: loginctl lock-session richiede un lock_cmd in hypridle.conf
+    function lock() { root.exec("pidof hyprlock || hyprlock"); }
     function logout() { Hyprland.dispatch("hl.dsp.exit()"); }
 
     // ---- IPC: richiamabile con `quickshell ipc call cc <funzione>` ----
@@ -106,7 +139,7 @@ Singleton {
         function toggleBluetooth(): void { root.toggleBt(); }
         function togglePower(): void { root.togglePower(); }
         function toggleCal(): void { root.toggleCal(); }
-        function tab(t: int): void { root.openDashTab(t); }
+        function tab(t: int): void { root.openDashTab(Math.max(0, Math.min(3, t))); }
         function close(): void { root.closeAll(); }
         function tip(t: string): void { root.tip = t; root.tipX = 960; root.tipVisible = t !== ""; }
     }

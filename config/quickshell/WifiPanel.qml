@@ -1,7 +1,9 @@
 // ============================================================
 //  NEO — WifiPanel.qml · pannello Wi-Fi.
+//  Tastiera: frecce per scegliere, Invio per connettere.
 // ============================================================
 import QtQuick
+import Quickshell
 import Quickshell.Networking
 
 Panel {
@@ -17,6 +19,8 @@ Panel {
     property string promptPass: ""
     property string errorMsg: ""
     property int focusTries: 0
+    property int cursor: -1
+    property bool showPass: false
 
     // ---- selezione del device Wi-Fi ----
     // NB: Networking.devices è un ObjectModel, non un array JS:
@@ -40,13 +44,6 @@ Panel {
         return sec === WifiSecurityType.WpaPsk
             || sec === WifiSecurityType.Wpa2Psk
             || sec === WifiSecurityType.Sae;
-    }
-    function sigIcon(percent) {
-        if (percent >= 80) return "󰤨";
-        if (percent >= 60) return "󰤥";
-        if (percent >= 40) return "󰤢";
-        if (percent >= 20) return "󰤟";
-        return "󰤯";
     }
     function currentSsid() {
         if (!win.wifiDev) return "";
@@ -80,7 +77,7 @@ Panel {
         return I18n.t("wifi.error.generic");
     }
 
-    // ---- lista reti: connessa in cima, poi le note, poi ordine alfabetico ----
+    // ---- lista reti: connessa in cima, poi le note, poi per segnale ----
     property var netList: {
         var dev = win.wifiDev;
         if (!dev || !Networking.wifiEnabled) return [];
@@ -91,11 +88,14 @@ Panel {
         for (var i = 0; i < vals.length; i++) {
             var n = vals[i];
             if (!n || n.name === "") continue;
-            rows.push({ net: n, connected: n.connected, known: n.known, name: n.name });
+            rows.push({ net: n, connected: n.connected, known: n.known, name: n.name,
+                        // a fasce: il segnale oscilla e le righe ballerebbero
+                        bars: Math.round(n.signalStrength * 4) });
         }
         rows.sort(function(a, b) {
             if (a.connected !== b.connected) return a.connected ? -1 : 1;
             if (a.known !== b.known) return a.known ? -1 : 1;
+            if (a.bars !== b.bars) return b.bars - a.bars;
             return a.name.localeCompare(b.name);
         });
 
@@ -161,12 +161,30 @@ Panel {
         win.targetNet = null;
         win.errorMsg = "";
         net.connectWithPsk(win.promptPass);
+        win.showPass = false;
         passInput.text = "";
+        win.refocus();
     }
     function cancelPrompt() {
         win.promptVisible = false;
         win.targetNet = null;
+        win.showPass = false;
         passInput.text = "";
+        win.refocus();
+    }
+    function forgetNetwork(net) {
+        win.trackedNet = null;
+        if (net.connected) net.disconnect();
+        net.forget();
+    }
+    onKeyPressed: (e) => {
+        var n = win.netList.length;
+        if (e.key === Qt.Key_Down && n > 0) win.cursor = Math.min(n - 1, win.cursor + 1);
+        else if (e.key === Qt.Key_Up && n > 0) win.cursor = Math.max(0, win.cursor - 1);
+        else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) win.clickNetwork(win.netList[win.cursor]);
+        else return;
+        list.positionViewAtIndex(win.cursor, ListView.Contain);
+        e.accepted = true;
     }
     function requestPromptFocus() {
         win.focusTries = 0;
@@ -176,6 +194,7 @@ Panel {
     Component.onCompleted: win.findWifi()
 
     onVisibleChanged: {
+        win.cursor = -1;
         if (win.visible) {
             win.errorMsg = "";
             win.findWifi();
@@ -246,7 +265,7 @@ Panel {
         if (!Networking.wifiHardwareEnabled) return I18n.t("wifi.rfkill");
         if (connectingSsid() !== "") return I18n.t("wifi.connecting", Ui.preview ? "Home" : connectingSsid());
         if (currentSsid() !== "") return I18n.t("wifi.connected", Ui.preview ? "Home" : currentSsid());
-        return netList.length === 0 ? I18n.t("wifi.none") : "";
+        return "";
     }
 
     PanelHeader {
@@ -284,13 +303,13 @@ Panel {
                     id: passInput
                     anchors.fill: parent
                     anchors.leftMargin: 16
-                    anchors.rightMargin: 16
+                    anchors.rightMargin: 40
                     verticalAlignment: TextInput.AlignVCenter
                     font.family: Ui.sans
                     font.pixelSize: 13
                     color: Theme.on_surface
                     selectionColor: Theme.accent_dim
-                    echoMode: TextInput.Password
+                    echoMode: win.showPass ? TextInput.Normal : TextInput.Password
                     selectByMouse: true
                     clip: true
                     onTextChanged: win.promptPass = text
@@ -303,6 +322,16 @@ Panel {
                     text: I18n.t("wifi.password")
                     dim: true
                     visible: passInput.text === ""
+                }
+                IconBtn {
+                    anchors.right: parent.right
+                    anchors.rightMargin: 4
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 32
+                    height: 32
+                    filled: false
+                    icon: win.showPass ? "󰈉" : "󰈈"
+                    onClicked: win.showPass = !win.showPass
                 }
             }
             IconBtn {
@@ -332,26 +361,37 @@ Panel {
     }
 
     ListView {
+        id: list
         width: parent.width
         height: Math.min(contentHeight, 370)
         visible: count > 0
-        model: win.netList
+        model: ScriptModel { values: win.netList }
         spacing: 2
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         delegate: DeviceRow {
             required property var modelData
             required property int index
-            icon: win.sigIcon(modelData.signalStrength * 100)
+            icon: Wifi.sigIcon(modelData.signalStrength * 100)
             title: win.ssidFor(index, modelData.name)
             subtitle: modelData.connected ? I18n.t("common.connected")
                     : (modelData.known ? I18n.t("wifi.saved") : "")
+            action: I18n.t(modelData.connected ? "common.disconnect" : "common.connect")
             trailing: win.isOpen(modelData.security) ? "" : "󰌾"
             trailingIcon: true
             connected: modelData.connected
             busy: modelData.state === ConnectionState.Connecting
                   || modelData.state === ConnectionState.Disconnecting
+            current: win.cursor === index
+            removable: modelData.known
             onClicked: win.clickNetwork(modelData)
+            onRemoved: win.forgetNetwork(modelData)
         }
+    }
+
+    EmptyState {
+        visible: win.netList.length === 0
+        icon: Networking.wifiEnabled ? "󰤯" : "󰤮"
+        text: Networking.wifiEnabled ? I18n.t("wifi.searching") : I18n.t("wifi.off")
     }
 }
